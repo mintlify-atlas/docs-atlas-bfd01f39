@@ -1,0 +1,126 @@
+{
+  "projectType": "cli-tool",
+  "projectName": "tmux",
+  "projectDescription": "A terminal multiplexer for managing multiple terminal sessions from a single screen",
+  "theme": "aspen",
+  "primaryColor": "#1BB91F",
+  "lightColor": "#76D275",
+  "darkColor": "#0D5D0F",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": [
+              "introduction",
+              "installation",
+              "quickstart"
+            ]
+          },
+          {
+            "group": "Core Concepts",
+            "pages": [
+              "concepts/sessions",
+              "concepts/windows-and-panes",
+              "concepts/client-server",
+              "concepts/status-line"
+            ]
+          },
+          {
+            "group": "Usage Guide",
+            "pages": [
+              "usage/key-bindings",
+              "usage/copy-mode",
+              "usage/configuration",
+              "usage/mouse-support",
+              "usage/customization"
+            ]
+          },
+          {
+            "group": "Advanced",
+            "pages": [
+              "advanced/scripting",
+              "advanced/formats",
+              "advanced/hooks",
+              "advanced/control-mode",
+              "advanced/styles"
+            ]
+          }
+        ]
+      },
+      {
+        "tab": "Command Reference",
+        "groups": [
+          {
+            "group": "Commands",
+            "pages": [
+              "commands/overview",
+              "commands/sessions",
+              "commands/windows",
+              "commands/panes",
+              "commands/key-bindings",
+              "commands/options",
+              "commands/buffers",
+              "commands/miscellaneous"
+            ]
+          },
+          {
+            "group": "Options",
+            "pages": [
+              "options/server-options",
+              "options/session-options",
+              "options/window-options"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Session persistence and reattachment",
+    "Window and pane splitting",
+    "Customizable key bindings",
+    "Copy mode with text selection",
+    "Status line customization",
+    "Mouse support",
+    "Client-server architecture",
+    "Extensive configuration options",
+    "Format strings and styles",
+    "Control mode for programmatic access"
+  ],
+  "publicApiSurface": [
+    "new-session",
+    "attach-session",
+    "detach-client",
+    "split-window",
+    "new-window",
+    "select-pane",
+    "resize-pane",
+    "bind-key",
+    "set-option",
+    "show-options",
+    "copy-mode",
+    "paste-buffer",
+    "list-sessions",
+    "list-windows",
+    "list-panes",
+    "kill-session",
+    "kill-window",
+    "kill-pane",
+    "source-file",
+    "display-message",
+    "send-keys",
+    "command-prompt",
+    "if-shell",
+    "run-shell",
+    "choose-tree",
+    "display-panes",
+    "select-layout",
+    "rotate-window",
+    "swap-pane",
+    "break-pane",
+    "join-pane"
+  ]
+}
