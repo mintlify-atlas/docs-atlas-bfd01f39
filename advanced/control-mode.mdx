@@ -1,0 +1,534 @@
+---
+title: Control mode
+description: Programmatic control of tmux through a text-based protocol
+---
+
+tmux offers a textual interface called control mode that allows applications to communicate with tmux using a simple text-only protocol.
+
+## Starting control mode
+
+Start tmux in control mode with the `-C` flag:
+
+```bash
+tmux -C
+
+# Or attach to existing session in control mode
+tmux -C attach-session -t mysession
+```
+
+Disable echo with double `-C`:
+
+```bash
+tmux -CC
+```
+
+<Note>
+Control mode is typically used by GUI applications or automation tools that need programmatic access to tmux.
+</Note>
+
+## Protocol basics
+
+In control mode:
+
+1. The client sends tmux commands terminated by newlines on stdin
+2. Each command produces an output block on stdout
+3. tmux sends notifications about events
+
+## Output blocks
+
+Each command response is wrapped in `%begin` and `%end` (or `%error`) lines:
+
+```
+%begin 1363006971 2 1
+0: ksh* (1 panes) [80x24] [layout b25f,80x24,0,0,2] @2 (active)
+%end 1363006971 2 1
+```
+
+The three arguments are:
+1. Integer time (seconds from epoch)
+2. Command number
+3. Flags (currently not used)
+
+### Error responses
+
+When a command fails, `%error` is used instead of `%end`:
+
+```
+%begin 1363006972 3 1  
+%error 1363006972 3 1
+```
+
+## Notifications
+
+Notifications are sent outside output blocks and begin with `%`. They provide real-time updates about tmux state changes.
+
+<Warning>
+Notifications never occur inside an output block.
+</Warning>
+
+## Client notifications
+
+### Client detached
+
+```
+%client-detached client-name
+```
+
+Sent when a client detaches.
+
+### Client session changed
+
+```
+%client-session-changed client-name session-id name
+```
+
+Sent when a client switches to a different session.
+
+## Session notifications
+
+### Session changed
+
+```
+%session-changed session-id name
+```
+
+Sent when the current session changes.
+
+### Session renamed
+
+```
+%session-renamed name
+```
+
+Sent when the current session is renamed.
+
+### Sessions changed
+
+```
+%sessions-changed
+```
+
+Sent when a session is created or destroyed.
+
+### Session window changed
+
+```
+%session-window-changed session-id window-id
+```
+
+Sent when a session changes its active window.
+
+## Window notifications
+
+### Window add
+
+```
+%window-add window-id
+```
+
+Sent when a window is linked to the current session.
+
+### Window close
+
+```
+%window-close window-id
+```
+
+Sent when a window is closed.
+
+### Window renamed
+
+```
+%window-renamed window-id name
+```
+
+Sent when a window is renamed.
+
+### Window pane changed
+
+```
+%window-pane-changed window-id pane-id
+```
+
+Sent when a window's active pane changes.
+
+### Unlinked window notifications
+
+For windows not linked to the current session:
+
+```
+%unlinked-window-add window-id
+%unlinked-window-close window-id
+%unlinked-window-renamed window-id
+```
+
+## Layout changes
+
+```
+%layout-change window-id window-layout window-visible-layout window-flags
+```
+
+Sent when a window's layout changes. Includes:
+- Window ID
+- New layout string
+- Visible layout (respecting zoom)
+- Window flags
+
+## Pane output
+
+### Standard output
+
+```
+%output pane-id value
+```
+
+Sent when a pane produces output. Non-printable characters and backslashes are escaped as octal `\xxx`.
+
+### Extended output
+
+When using the `pause-after` flag:
+
+```
+%extended-output pane-id age ... : value
+```
+
+- `age` - Milliseconds the output was buffered
+- Additional arguments before `:` are reserved for future use
+
+### Pane mode changed
+
+```
+%pane-mode-changed pane-id
+```
+
+Sent when a pane changes mode (e.g., enters copy mode).
+
+## Output control
+
+Control clients can pause and resume pane output:
+
+### Pause notifications
+
+```
+%pause pane-id
+```
+
+Sent when a pane is paused.
+
+### Continue notifications
+
+```
+%continue pane-id
+```
+
+Sent when a paused pane is continued.
+
+### Client actions
+
+Use `refresh-client -A` to control panes:
+
+```bash
+# Turn pane off (stop receiving output)
+refresh-client -A %5:off
+
+# Turn pane on (resume receiving output)  
+refresh-client -A %5:on
+
+# Pause pane
+refresh-client -A %5:pause
+
+# Continue pane
+refresh-client -A %5:continue
+```
+
+## Buffer management
+
+### Paste buffer changed
+
+```
+%paste-buffer-changed name
+```
+
+Sent when a paste buffer is modified.
+
+### Paste buffer deleted
+
+```
+%paste-buffer-deleted name
+```
+
+Sent when a paste buffer is deleted.
+
+## Messages
+
+```
+%message message-text
+```
+
+Sent for messages from the `display-message` command.
+
+## Configuration errors
+
+```
+%config-error error-text
+```
+
+Sent when an error occurs in a configuration file.
+
+## Client exit
+
+```
+%exit [reason]
+```
+
+Sent immediately before the client exits. The optional reason describes why.
+
+<Note>
+`%exit` is the only notification that is not also available as a hook.
+</Note>
+
+## Subscriptions
+
+tmux can monitor format strings and send notifications when they change.
+
+### Creating subscriptions
+
+```bash
+refresh-client -B name:what:format
+```
+
+Where:
+- `name` - Subscription name
+- `what` - What to monitor (empty, pane ID, `%*`, window ID, `@*`)
+- `format` - Format string to monitor
+
+### Subscription types
+
+```bash
+# Monitor session format
+refresh-client -B mysub::#{session_name}
+
+# Monitor specific pane
+refresh-client -B mysub:%5:#{pane_current_command}
+
+# Monitor all panes
+refresh-client -B mysub:%*:#{pane_title}
+
+# Monitor specific window  
+refresh-client -B mysub:@3:#{window_name}
+
+# Monitor all windows
+refresh-client -B mysub:@*:#{window_active}
+```
+
+### Subscription notifications
+
+```
+%subscription-changed name session-id window-id window-index pane-id ... : value
+```
+
+Sent when a subscribed format value changes (at most once per second).
+
+### Removing subscriptions
+
+```bash
+# Remove by name only
+refresh-client -B name
+```
+
+## Client sizing
+
+Set the size of a control mode client:
+
+```bash
+# Set client size
+refresh-client -C 80x24
+
+# Set size for specific window
+refresh-client -C @0:80x24
+```
+
+## Client flags
+
+Control mode clients can have special flags:
+
+```bash
+# Set client as read-only
+attach-session -f read-only
+
+# Don't receive pane output
+attach-session -f no-output
+
+# Set pause threshold
+attach-session -f pause-after=5
+
+# Wait for empty line before exiting  
+attach-session -f wait-exit
+```
+
+### Flag descriptions
+
+- `read-only` - Client cannot send input
+- `no-output` - Client doesn't receive pane output
+- `ignore-size` - Client doesn't affect other client sizes
+- `pause-after=N` - Pause pane after N seconds behind
+- `wait-exit` - Wait for empty line before exiting
+- `active-pane` - Independent active pane selection
+
+## Control mode example
+
+A simple control mode session:
+
+```bash
+# Start control mode
+$ tmux -C new-session
+%begin 1234567890 0 0
+%end 1234567890 0 0
+
+# Create new window
+new-window
+%begin 1234567891 1 0
+%end 1234567891 1 0
+%window-add @1
+%session-window-changed $0 @1
+
+# Split window
+split-window
+%begin 1234567892 2 0  
+%end 1234567892 2 0
+%layout-change @1 layout-string visible-string flags
+
+# Send keys to pane
+send-keys -t %0 'echo hello' Enter
+%begin 1234567893 3 0
+%end 1234567893 3 0
+%output %0 echo hello\015\012
+%output %0 hello\015\012
+```
+
+## Integration examples
+
+### Python control mode client
+
+```python
+import subprocess
+import sys
+
+# Start tmux in control mode
+proc = subprocess.Popen(
+    ['tmux', '-C', 'new-session'],
+    stdin=subprocess.PIPE,
+    stdout=subprocess.PIPE,
+    stderr=subprocess.PIPE,
+    text=True
+)
+
+# Send command
+proc.stdin.write('list-windows\n')
+proc.stdin.flush()
+
+# Read response
+while True:
+    line = proc.stdout.readline()
+    print(line, end='')
+    if line.startswith('%end'):
+        break
+```
+
+### Monitoring pane output
+
+```python
+def monitor_pane(pane_id):
+    proc = subprocess.Popen(
+        ['tmux', '-C', 'attach'],
+        stdin=subprocess.PIPE,
+        stdout=subprocess.PIPE,
+        text=True
+    )
+    
+    for line in proc.stdout:
+        if line.startswith('%output'):
+            parts = line.split(' ', 2)
+            if parts[1] == pane_id:
+                output = parts[2].strip()
+                # Process output
+                process_output(output)
+```
+
+## Best practices
+
+<Accordion title="Handle notifications asynchronously">
+Notifications can arrive at any time. Use non-blocking I/O or separate threads:
+
+```python
+import threading
+
+def read_notifications(proc):
+    for line in proc.stdout:
+        if line.startswith('%'):
+            handle_notification(line)
+
+thread = threading.Thread(target=read_notifications, args=(proc,))
+thread.daemon = True
+thread.start()
+```
+</Accordion>
+
+<Accordion title="Use subscriptions wisely">
+Subscriptions are checked at most once per second. Don't create too many:
+
+```bash
+# Good: monitor specific information
+refresh-client -B status:%5:#{pane_current_command}
+
+# Avoid: too many subscriptions
+refresh-client -B sub1:%*:#{pane_title}
+refresh-client -B sub2:%*:#{pane_current_path}
+refresh-client -B sub3:%*:#{pane_current_command}
+```
+</Accordion>
+
+<Accordion title="Implement proper error handling">
+Always check for `%error` responses:
+
+```python
+def send_command(proc, cmd):
+    proc.stdin.write(cmd + '\n')
+    proc.stdin.flush()
+    
+    while True:
+        line = proc.stdout.readline()
+        if line.startswith('%end'):
+            return True
+        elif line.startswith('%error'):
+            return False
+```
+</Accordion>
+
+<Accordion title="Control pane output">
+Use pause/continue to avoid overwhelming the client:
+
+```bash
+# Pause busy panes
+refresh-client -A %5:pause
+
+# Process backlog
+# ...
+
+# Resume  
+refresh-client -A %5:continue
+```
+</Accordion>
+
+## Limitations
+
+- Maximum age for clients without pause mode: 300 seconds
+- Subscription updates are throttled to once per second
+- Output blocks cannot be interrupted
+- No interactive prompts in control mode
+
+## See also
+
+- [Formats](/advanced/formats) - Format strings for subscriptions
+- [Hooks](/advanced/hooks) - All notifications (except `%exit`) are available as hooks
+- [Scripting](/advanced/scripting) - Automating tmux with scripts

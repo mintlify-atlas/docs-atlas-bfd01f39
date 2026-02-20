@@ -1,0 +1,316 @@
+---
+title: Scripting and automation
+description: Automate tmux workflows with shell scripts and command sequences
+---
+
+tmux provides powerful scripting capabilities that allow you to automate complex workflows, create custom commands, and integrate tmux into larger automation systems.
+
+## Command execution
+
+tmux commands can be executed in several ways:
+
+### From the shell
+
+Execute commands directly from your shell:
+
+```bash
+$ tmux new-session -d -s mysession
+$ tmux split-window -h
+$ tmux send-keys 'vim' C-m
+```
+
+### Command sequences
+
+Multiple commands can be chained using semicolons:
+
+```bash
+$ tmux neww \; splitw
+$ tmux new-window \; split-window -d
+```
+
+<Warning>
+When using semicolons from the shell, they must be properly escaped or quoted to prevent the shell from interpreting them as command separators.
+</Warning>
+
+### In configuration files
+
+Commands in `~/.tmux.conf` are executed in sequence when the server starts:
+
+```bash
+set-option -g prefix C-a
+unbind-key C-b
+bind-key C-a send-prefix
+```
+
+## Running shell commands
+
+The `run-shell` command (alias: `run`) executes shell commands in the background:
+
+```bash
+run-shell "echo 'Hello from tmux' > /tmp/log"
+run-shell -b "sleep 10 && tmux display-message 'Done'"
+```
+
+### Options
+
+- `-b` - Run in the background
+- `-C` - Execute a tmux command instead of a shell command
+- `-d delay` - Wait for delay seconds before starting
+- `-E` - Redirect stderr to stdout
+- `-c start-directory` - Set the working directory
+
+### Output handling
+
+Without `-b`, any output to stdout is displayed in view mode after the command finishes:
+
+```bash
+run-shell "ls -la ~"
+```
+
+## Conditional execution
+
+The `if-shell` command (alias: `if`) allows conditional command execution:
+
+```bash
+if-shell "test -f ~/.tmux.local.conf" "source ~/.tmux.local.conf"
+```
+
+### Format evaluation
+
+With the `-F` flag, the condition is evaluated as a format string:
+
+```bash
+if-shell -F "#{==:#{host},myhost}" "set -g status-style bg=red"
+```
+
+### Multiple commands
+
+Execute different commands based on the condition:
+
+```bash
+if-shell "test -d /opt" "set -g default-command /opt/bin/zsh" "set -g default-command /bin/bash"
+```
+
+## Command parsing
+
+tmux distinguishes between command parsing and execution:
+
+### Line continuation
+
+Use backslash to continue commands on the next line:
+
+```bash
+bind-key R source-file ~/.tmux.conf \; \
+    display-message "source-file done"
+```
+
+### Brace syntax
+
+Use braces to avoid escaping issues:
+
+```bash
+if-shell "true" {
+    display -p 'brace-dollar-foo: }$foo'
+}
+```
+
+This is equivalent to:
+
+```bash
+if-shell "true" "display -p 'brace-dollar-foo: }\$foo'"
+```
+
+<Tip>
+Braces are particularly useful for hooks and complex command sequences as they avoid the need for additional escaping.
+</Tip>
+
+## Script examples
+
+### Session creation script
+
+Create a complete development environment:
+
+```bash
+#!/bin/bash
+
+SESSION="dev"
+
+# Create session
+tmux new-session -d -s $SESSION -n editor
+
+# First window: editor
+tmux send-keys -t $SESSION:editor 'cd ~/project && vim' C-m
+
+# Second window: server
+tmux new-window -t $SESSION -n server
+tmux send-keys -t $SESSION:server 'cd ~/project && npm start' C-m
+
+# Third window: git
+tmux new-window -t $SESSION -n git
+tmux send-keys -t $SESSION:git 'cd ~/project && git status' C-m
+
+# Split the git window
+tmux split-window -t $SESSION:git -h
+tmux send-keys -t $SESSION:git.1 'cd ~/project' C-m
+
+# Attach to session
+tmux attach-session -t $SESSION:editor
+```
+
+### Dynamic window layout
+
+Create windows based on project structure:
+
+```bash
+#!/bin/bash
+
+for dir in ~/projects/*; do
+    name=$(basename "$dir")
+    tmux new-window -n "$name" -c "$dir"
+done
+```
+
+### Status monitoring
+
+Run periodic checks and update display:
+
+```bash
+bind-key M run-shell {
+    if [ $(df / | tail -1 | awk '{print $5}' | sed 's/%//') -gt 90 ]; then
+        tmux display-message "Warning: Disk space critical!"
+    fi
+}
+```
+
+## Command aliases
+
+Create shortcuts for complex commands:
+
+```bash
+# Create a command alias using bind-key
+bind-key S command-prompt -p "Session:" "new-window -n %1 'ssh %1'"
+
+# Create a split with automatic command
+bind-key / command-prompt "split-window 'exec man %%'"
+```
+
+## Environment handling
+
+Shell commands executed by tmux have access to both the global and session environments:
+
+```bash
+# Set environment variable
+set-environment -g MY_VAR "value"
+
+# Use in shell command
+run-shell "echo $MY_VAR > /tmp/output"
+```
+
+<Note>
+Commands are executed using `/bin/sh` by default. The shell can be changed with the `default-shell` option.
+</Note>
+
+## Job management
+
+The `run-shell` command runs jobs in the background. Jobs are tracked and their output can be captured:
+
+```bash
+# Start a long-running job
+run-shell -b "sleep 60 && tmux refresh-client"
+
+# Multiple jobs can run simultaneously
+run-shell -b "make test"
+run-shell -b "npm run lint"
+```
+
+## Integration with external tools
+
+### Using tmux in scripts
+
+Check if running inside tmux:
+
+```bash
+if [ -n "$TMUX" ]; then
+    echo "Running inside tmux"
+fi
+```
+
+### Creating panes programmatically
+
+```bash
+# Create a 4-pane layout
+tmux split-window -v
+tmux split-window -h
+tmux select-pane -t 0
+tmux split-window -h
+```
+
+### Sending keys to specific panes
+
+```bash
+# Send to pane by index
+tmux send-keys -t 0 'echo "pane 0"' C-m
+tmux send-keys -t 1 'echo "pane 1"' C-m
+
+# Send to pane by ID
+tmux send-keys -t %5 'echo "pane %5"' C-m
+```
+
+## Best practices
+
+<Accordion title="Use functions for complex logic">
+Wrap complex tmux command sequences in shell functions for better organization:
+
+```bash
+create_dev_session() {
+    local session="$1"
+    local project="$2"
+    
+    tmux new-session -d -s "$session" -c "$project"
+    tmux send-keys -t "$session" 'vim' C-m
+    tmux split-window -t "$session" -h -c "$project"
+    tmux attach-session -t "$session"
+}
+```
+</Accordion>
+
+<Accordion title="Error handling">
+Check command success and handle errors:
+
+```bash
+if ! tmux has-session -t mysession 2>/dev/null; then
+    tmux new-session -d -s mysession
+fi
+```
+</Accordion>
+
+<Accordion title="Use target specifications">
+Be explicit about targets to avoid ambiguity:
+
+```bash
+# Good: explicit target
+tmux send-keys -t mysession:1.0 'command' C-m
+
+# Less safe: relies on current context
+tmux send-keys 'command' C-m
+```
+</Accordion>
+
+## Debugging
+
+Enable verbose logging to debug scripts:
+
+```bash
+# Start tmux with verbose logging
+tmux -v
+
+# Check log files
+cat tmux-server-$(pgrep tmux).log
+cat tmux-client-$$.log
+```
+
+## See also
+
+- [Formats](/advanced/formats) - Using format strings in scripts
+- [Hooks](/advanced/hooks) - Triggering scripts automatically
+- [Control mode](/advanced/control-mode) - Programmatic control of tmux

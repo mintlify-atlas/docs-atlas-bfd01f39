@@ -1,0 +1,421 @@
+---
+title: Mouse support
+description: Enable and configure mouse support in tmux for clicking, dragging, scrolling, and selecting panes
+---
+
+tmux supports mouse interaction for selecting panes, windows, resizing, scrolling, and copying text. Mouse support is disabled by default for compatibility with terminal applications that use the mouse.
+
+## Enabling mouse support
+
+Enable mouse support with the `mouse` option:
+
+```bash
+# Enable mouse support
+set -g mouse on
+
+# Disable mouse support
+set -g mouse off
+```
+
+Add this to your `~/.tmux.conf` to make it permanent:
+
+```bash
+# Enable mouse mode
+set -g mouse on
+```
+
+<Tip>
+Press the `Shift` key while clicking to bypass tmux and send mouse events directly to the terminal application.
+</Tip>
+
+## Mouse actions
+
+### Pane selection and interaction
+
+| Action | Result |
+|--------|--------|
+| Click on pane | Select the pane |
+| Click on pane border | Switch to that pane |
+| Double-click on pane | Select word under cursor, enter copy mode, and copy |
+| Triple-click on pane | Select line under cursor, enter copy mode, and copy |
+| Drag on pane | Enter copy mode and select text |
+| Drag on pane border | Resize the pane |
+
+### Window selection
+
+| Action | Result |
+|--------|--------|
+| Click on window in status line | Switch to that window |
+| Scroll wheel on status line | Cycle through windows |
+| Right-click on window in status line | Display window menu |
+
+### Copy mode and scrolling
+
+| Action | Result |
+|--------|--------|
+| Scroll wheel up on pane | Enter copy mode and scroll up (or scroll in copy mode) |
+| Scroll wheel down on pane | Scroll down in copy mode |
+| Click on pane in copy mode | Position cursor |
+| Drag in copy mode | Select text |
+| Click on scrollbar up area | Scroll up one page |
+| Click on scrollbar down area | Scroll down one page |
+| Drag scrollbar slider | Scroll to position |
+
+### Special actions
+
+| Action | Result |
+|--------|--------|
+| Middle-click on pane | Paste buffer |
+| Ctrl + click on pane | Swap pane with the clicked pane |
+| Right-click on pane | Display pane menu |
+| Right-click on status left | Display session menu |
+
+## Mouse event bindings
+
+Mouse events can be bound to keys like any other key binding.
+
+### Mouse event names
+
+Mouse event names are composed of:
+1. **Event type**: `MouseDown1`, `MouseUp1`, `MouseDrag1`, `WheelUp`, `WheelDown`, etc.
+2. **Location suffix**: `Pane`, `Border`, `Status`, `StatusLeft`, `StatusRight`, etc.
+
+Examples:
+- `MouseDown1Pane`: Left mouse button pressed on a pane
+- `WheelUpPane`: Mouse wheel scrolled up on a pane
+- `MouseDown3Status`: Right mouse button pressed on status line
+- `MouseDrag1Border`: Left mouse button dragged on pane border
+
+### Available mouse events
+
+| Event | Description |
+|-------|-------------|
+| `WheelUp` | Mouse wheel scrolled up |
+| `WheelDown` | Mouse wheel scrolled down |
+| `MouseDown1` | Left button pressed |
+| `MouseDown2` | Middle button pressed |
+| `MouseDown3` | Right button pressed |
+| `MouseUp1` | Left button released |
+| `MouseUp2` | Middle button released |
+| `MouseUp3` | Right button released |
+| `MouseDrag1` | Left button dragged |
+| `MouseDrag2` | Middle button dragged |
+| `MouseDrag3` | Right button dragged |
+| `MouseDragEnd1` | Left button drag ended |
+| `MouseDragEnd2` | Middle button drag ended |
+| `MouseDragEnd3` | Right button drag ended |
+| `DoubleClick1` | Left button double-clicked |
+| `DoubleClick2` | Middle button double-clicked |
+| `DoubleClick3` | Right button double-clicked |
+| `TripleClick1` | Left button triple-clicked |
+| `TripleClick2` | Middle button triple-clicked |
+| `TripleClick3` | Right button triple-clicked |
+
+### Location suffixes
+
+| Suffix | Location |
+|--------|----------|
+| `Pane` | Contents of a pane |
+| `Border` | Pane border |
+| `Status` | Status line window list |
+| `StatusLeft` | Left part of status line |
+| `StatusRight` | Right part of status line |
+| `StatusDefault` | Any other part of status line |
+| `ScrollbarSlider` | Scrollbar slider |
+| `ScrollbarUp` | Above scrollbar slider |
+| `ScrollbarDown` | Below scrollbar slider |
+
+## Default mouse bindings
+
+When mouse support is enabled, tmux sets up the following default bindings:
+
+### Pane interactions
+
+```bash
+# Select pane and send mouse event
+bind -n MouseDown1Pane select-pane -t= \; send -M
+
+# Drag to enter copy mode
+bind -n MouseDrag1Pane if -F '#{||:#{pane_in_mode},#{mouse_any_flag}}' {
+    send -M
+} {
+    copy-mode -M
+}
+
+# Wheel up enters copy mode
+bind -n WheelUpPane if -F '#{||:#{alternate_on},#{pane_in_mode},#{mouse_any_flag}}' {
+    send -M
+} {
+    copy-mode -e
+}
+
+# Middle-click to paste
+bind -n MouseDown2Pane select-pane -t= \; \
+    if -F '#{||:#{pane_in_mode},#{mouse_any_flag}}' {
+        send -M
+    } {
+        paste -p
+    }
+
+# Double-click to select word
+bind -n DoubleClick1Pane select-pane -t= \; \
+    if -F '#{||:#{pane_in_mode},#{mouse_any_flag}}' {
+        send -M
+    } {
+        copy-mode -H \; send -X select-word \; run -d0.3 \; send -X copy-pipe-and-cancel
+    }
+
+# Triple-click to select line
+bind -n TripleClick1Pane select-pane -t= \; \
+    if -F '#{||:#{pane_in_mode},#{mouse_any_flag}}' {
+        send -M
+    } {
+        copy-mode -H \; send -X select-line \; run -d0.3 \; send -X copy-pipe-and-cancel
+    }
+```
+
+### Border interactions
+
+```bash
+# Drag border to resize pane
+bind -n MouseDrag1Border resize-pane -M
+```
+
+### Status line interactions
+
+```bash
+# Click to switch window
+bind -n MouseDown1Status switch-client -t=
+
+# Wheel to navigate windows
+bind -n WheelDownStatus next-window
+bind -n WheelUpStatus previous-window
+
+# Right-click for menus
+bind -n MouseDown3Status display-menu -t= -xW -yW
+bind -n MouseDown3StatusLeft display-menu -t= -xM -yW
+```
+
+### Copy mode bindings
+
+```bash
+# Click to position cursor in copy mode
+bind -T copy-mode MouseDown1Pane select-pane
+
+# Drag to select
+bind -T copy-mode MouseDrag1Pane select-pane \; send -X begin-selection
+
+# Drag end to copy
+bind -T copy-mode MouseDragEnd1Pane send -X copy-pipe-and-cancel
+
+# Wheel to scroll
+bind -T copy-mode WheelUpPane select-pane \; send -N5 -X scroll-up
+bind -T copy-mode WheelDownPane select-pane \; send -N5 -X scroll-down
+```
+
+## Custom mouse bindings
+
+### Disable specific mouse actions
+
+```bash
+# Disable mouse dragging in copy mode
+unbind -T copy-mode MouseDrag1Pane
+
+# Disable right-click menu on pane
+unbind -n MouseDown3Pane
+
+# Disable drag to resize
+unbind -n MouseDrag1Border
+```
+
+### Custom copy behavior
+
+```bash
+# Copy to system clipboard on mouse selection
+bind -T copy-mode-vi MouseDragEnd1Pane send -X copy-pipe-and-cancel "xclip -selection clipboard"
+
+# Copy to clipboard on double-click (Linux)
+bind -n DoubleClick1Pane select-pane -t= \; \
+    copy-mode -H \; send -X select-word \; \
+    send -X copy-pipe-no-clear "xclip -selection clipboard"
+
+# Copy to clipboard on double-click (macOS)
+bind -n DoubleClick1Pane select-pane -t= \; \
+    copy-mode -H \; send -X select-word \; \
+    send -X copy-pipe-no-clear "pbcopy"
+```
+
+### Alternative scrolling behavior
+
+```bash
+# Always enter copy mode on wheel up
+bind -n WheelUpPane copy-mode -e
+
+# Faster scrolling (10 lines instead of 5)
+bind -T copy-mode WheelUpPane send -N10 -X scroll-up
+bind -T copy-mode WheelDownPane send -N10 -X scroll-down
+```
+
+## Using the {mouse} token
+
+The special `{mouse}` token (or `=` shorthand) refers to the pane, window, or session where the mouse event occurred:
+
+```bash
+# Kill pane under mouse
+bind -n C-MouseDown1Pane kill-pane -t=
+
+# New window at mouse position
+bind -n C-MouseDown1Status new-window -t=
+
+# Using = shorthand
+bind -n MouseDown1Pane select-pane -t=
+```
+
+## Scrollbar support
+
+tmux includes scrollbar support when mouse mode is enabled:
+
+```bash
+# Scrollbar bindings (default)
+bind -n MouseDown1ScrollbarUp if -Ft= '#{pane_in_mode}' {
+    send -X page-up
+} {
+    copy-mode -u
+}
+
+bind -n MouseDown1ScrollbarDown if -Ft= '#{pane_in_mode}' {
+    send -X page-down
+} {
+    copy-mode -d
+}
+
+bind -n MouseDrag1ScrollbarSlider if -Ft= '#{pane_in_mode}' {
+    send -X scroll-to-mouse
+} {
+    copy-mode -S
+}
+```
+
+## Bypassing tmux mouse handling
+
+### Using Shift key
+
+Hold `Shift` while performing mouse actions to bypass tmux and send events directly to the application:
+
+- `Shift + Click`: Select text in the terminal
+- `Shift + Drag`: Select text without entering copy mode
+- `Shift + Right-click`: Access terminal's context menu
+- `Shift + Middle-click`: Paste from X selection (Linux)
+
+### Temporarily disabling mouse mode
+
+```bash
+# Toggle mouse mode on/off
+bind m set -g mouse \; display "Mouse #{?mouse,ON,OFF}"
+
+# Or use a more descriptive binding
+bind M set -g mouse \; display-message "Mouse mode #{?mouse,enabled,disabled}"
+```
+
+## Configuration examples
+
+<Accordion title="Basic mouse configuration">
+```bash
+# Enable mouse support
+set -g mouse on
+
+# Disable dragging to copy
+unbind -n MouseDrag1Pane
+unbind -T copy-mode MouseDrag1Pane
+
+# Toggle mouse mode
+bind m set -g mouse \; display "Mouse #{?mouse,ON,OFF}"
+```
+</Accordion>
+
+<Accordion title="Enhanced mouse with system clipboard">
+```bash
+# Enable mouse support
+set -g mouse on
+
+# Copy to system clipboard (Linux/X11)
+bind -T copy-mode-vi MouseDragEnd1Pane send -X copy-pipe-and-cancel "xclip -selection clipboard"
+
+# Double-click to select word and copy
+bind -n DoubleClick1Pane select-pane -t= \; \
+    copy-mode -H \; send -X select-word \; \
+    send -X copy-pipe "xclip -selection clipboard"
+
+# Triple-click to select line and copy
+bind -n TripleClick1Pane select-pane -t= \; \
+    copy-mode -H \; send -X select-line \; \
+    send -X copy-pipe "xclip -selection clipboard"
+
+# Middle-click to paste from clipboard
+bind -n MouseDown2Pane run "tmux set-buffer \"$(xclip -o -selection clipboard)\"; tmux paste-buffer"
+```
+</Accordion>
+
+<Accordion title="Mouse configuration from tmux example">
+```bash
+# Turn the mouse on, but without copy mode dragging
+set -g mouse on
+unbind -n MouseDrag1Pane
+unbind -Tcopy-mode MouseDrag1Pane
+```
+</Accordion>
+
+## Mouse and terminal compatibility
+
+<Note>
+**Terminal requirements:**
+- Terminal must support mouse reporting (most modern terminals do)
+- Some terminals require specific settings to enable mouse support
+- SSH sessions may require terminal settings or `TERM` variable adjustments
+</Note>
+
+<Warning>
+**Application conflicts:**
+When mouse mode is enabled, applications running in tmux that use the mouse (like vim, emacs, or mc) may not receive mouse events. Use `Shift + Click` to send events to the application, or temporarily disable tmux mouse mode.
+</Warning>
+
+## Troubleshooting
+
+### Mouse not working in SSH
+
+Ensure your terminal and SSH connection support mouse reporting:
+
+```bash
+# Check TERM variable
+echo $TERM
+
+# Should be something like: xterm-256color, screen-256color, or tmux-256color
+
+# Set proper terminal features
+set -ga terminal-features "*:mouse"
+```
+
+### Mouse conflicts with applications
+
+If applications inside tmux don't receive mouse events:
+
+```bash
+# Temporarily disable mouse mode
+set -g mouse off
+
+# Or use Shift+Click to bypass tmux
+# Shift + Click/Drag in the application
+```
+
+### Scrolling doesn't work
+
+If scrolling doesn't enter copy mode:
+
+```bash
+# Ensure alternate screen check is correct
+bind -n WheelUpPane if -F '#{alternate_on}' {
+    send -M
+} {
+    copy-mode -e
+}
+```

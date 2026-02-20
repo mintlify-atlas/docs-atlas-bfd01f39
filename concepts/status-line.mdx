@@ -1,0 +1,603 @@
+---
+title: Status line
+description: Understanding tmux's status line for displaying session information and custom content
+---
+
+The **status line** is a bar at the top or bottom of the tmux screen that displays information about your sessions, windows, and custom content. It's one of tmux's most visible and customizable features.
+
+## What is the status line?
+
+From the tmux manual:
+
+> A status line at the bottom of the screen shows information on the current session and is used to enter interactive commands.
+
+The status line typically shows:
+- Session name
+- Window list with current and last windows highlighted
+- Window flags (activity, bell, zoom status)
+- Current window name
+- Date and time
+- Host name
+- Custom status information
+
+```
+[session-name] 0:bash 1:vim* 2:logs-  hostname  14:30
+│              └─────┬──────┘             │         │
+│                    └─ Window list       │         │
+└─ Session info                           └─────────┴─ Right status
+```
+
+## Status line basics
+
+The status line is managed by the client but displays information from the server. From `status.c:372-473`, the status line is redrawn regularly:
+
+```c
+int
+status_redraw(struct client *c)
+{
+    struct status_line *sl = &c->status;
+    struct session *s = c->session;
+    struct screen_write_ctx ctx;
+    u_int lines, i, n, width = c->tty.sx;
+    
+    // Get number of status lines
+    lines = status_line_size(c);
+    if (c->tty.sy == 0 || lines == 0)
+        return (1);
+    
+    // Apply status style
+    style_apply(&gc, s->options, "status-style", ft);
+    
+    // Resize status screen if needed
+    if (screen_size_x(&sl->screen) != width ||
+        screen_size_y(&sl->screen) != lines) {
+        screen_resize(&sl->screen, width, lines, 0);
+        changed = force = 1;
+    }
+    
+    // Draw status format for each line
+    for (i = 0; i < lines; i++) {
+        expanded = format_expand_time(ft, ov->string);
+        format_draw(&ctx, &gc, width, expanded, &sle->ranges, 0);
+    }
+    
+    return (force || changed);
+}
+```
+
+### Status line position
+
+Control where the status line appears:
+
+```bash
+# At bottom (default)
+tmux set -g status-position bottom
+
+# At top
+tmux set -g status-position top
+```
+
+### Number of lines
+
+From `status.c:227-264`, the status line can have multiple lines:
+
+```bash
+# Single line (default)
+tmux set -g status 1
+
+# Multiple lines
+tmux set -g status 2
+tmux set -g status 3
+
+# Disable status line
+tmux set -g status off
+```
+
+<Info>
+Multi-line status bars are useful for displaying more information without cluttering your terminal. Each line can have its own format string.
+</Info>
+
+## Status line components
+
+The status line is divided into three main sections:
+
+### Left section
+
+The leftmost part, typically showing session information:
+
+```bash
+# Default shows session name
+tmux set -g status-left "[#S] "
+
+# More detailed example
+tmux set -g status-left "#[fg=green]#H #[fg=yellow]#(whoami) "
+
+# Set maximum length (default: 10)
+tmux set -g status-left-length 40
+```
+
+### Window list
+
+The central section showing all windows:
+
+```bash
+# Window format
+tmux set -g window-status-format "#I:#W#F"
+
+# Current window format (highlighted)
+tmux set -g window-status-current-format "#I:#W#F"
+
+# Window separator
+tmux set -g window-status-separator " | "
+```
+
+### Right section
+
+The rightmost part, typically showing system information:
+
+```bash
+# Default shows date and time
+tmux set -g status-right "%H:%M %d-%b-%y"
+
+# More detailed example
+tmux set -g status-right "#[fg=cyan]%Y-%m-%d %H:%M"
+
+# Set maximum length (default: 40)
+tmux set -g status-right-length 60
+```
+
+## Format strings
+
+Tmux uses a powerful format system for status line content. From `status.c:443-463`, formats are expanded with current context:
+
+```c
+expanded = format_expand_time(ft, ov->string);
+if (!force &&
+    sle->expanded != NULL &&
+    strcmp(expanded, sle->expanded) == 0) {
+    free(expanded);
+    continue;
+}
+changed = 1;
+```
+
+Common format variables:
+
+### Session variables
+- `#S` - Session name
+- `#{session_windows}` - Number of windows
+- `#{session_attached}` - Number of attached clients
+- `#{session_created}` - Session creation time
+
+### Window variables
+- `#I` - Window index
+- `#W` - Window name
+- `#F` - Window flags
+- `#{window_panes}` - Number of panes
+- `#{window_activity}` - Time of last activity
+
+### Pane variables
+- `#P` - Pane index
+- `#{pane_id}` - Pane ID
+- `#{pane_current_command}` - Current command in pane
+- `#{pane_current_path}` - Current directory
+
+### System variables
+- `#H` - Hostname
+- `#h` - Short hostname
+- `#{host}` - Full hostname
+- `#(command)` - Shell command output
+
+### Time and date
+- `%Y` - Year (4 digits)
+- `%m` - Month (01-12)
+- `%d` - Day (01-31)
+- `%H` - Hour (00-23)
+- `%M` - Minute (00-59)
+- `%S` - Second (00-59)
+
+<Tip>
+Use `tmux list-keys -T copy-mode-vi` to see all available format variables, or check the tmux manual's FORMATS section.
+</Tip>
+
+## Styling the status line
+
+### Colors
+
+Set colors using the `status-style` option:
+
+```bash
+# Set background and foreground
+tmux set -g status-style 'bg=black,fg=white'
+
+# Or set separately
+tmux set -g status-bg black
+tmux set -g status-fg white
+```
+
+### Inline styling
+
+Use `#[attributes]` in format strings:
+
+```bash
+tmux set -g status-left "#[fg=green,bold]#S #[fg=yellow]» "
+```
+
+Available attributes:
+- `fg=<color>` - Foreground color
+- `bg=<color>` - Background color
+- `bold` - Bold text
+- `dim` - Dimmed text
+- `underscore` - Underlined text
+- `blink` - Blinking text
+- `reverse` - Reverse video
+- `italics` - Italic text
+
+### Window status styling
+
+```bash
+# Normal window
+tmux set -g window-status-style 'fg=white,bg=default'
+
+# Current window
+tmux set -g window-status-current-style 'fg=black,bg=green,bold'
+
+# Activity in window
+tmux set -g window-status-activity-style 'fg=red'
+
+# Bell in window
+tmux set -g window-status-bell-style 'fg=yellow,blink'
+```
+
+## Window flags
+
+From `window.c:877-904`, windows can display various flags in the status line:
+
+```c
+const char *
+window_printable_flags(struct winlink *wl, int escape)
+{
+    static char flags[32];
+    int pos = 0;
+    
+    if (wl->flags & WINLINK_ACTIVITY)
+        flags[pos++] = '#';  // Activity detected
+    if (wl->flags & WINLINK_BELL)
+        flags[pos++] = '!';  // Bell occurred
+    if (wl->flags & WINLINK_SILENCE)
+        flags[pos++] = '~';  // Silence detected
+    if (wl == s->curw)
+        flags[pos++] = '*';  // Current window
+    if (wl == TAILQ_FIRST(&s->lastw))
+        flags[pos++] = '-';  // Last window
+    if (server_check_marked() && wl == marked_pane.wl)
+        flags[pos++] = 'M';  // Marked
+    if (wl->window->flags & WINDOW_ZOOMED)
+        flags[pos++] = 'Z';  // Zoomed
+    
+    return (flags);
+}
+```
+
+Flags meaning:
+- `*` - Current window
+- `-` - Last window (toggle with `C-b l`)
+- `#` - Activity detected (monitor-activity)
+- `!` - Bell occurred
+- `~` - Silence detected (monitor-silence)
+- `Z` - Pane is zoomed
+- `M` - Marked window
+
+<Accordion title="Configuring activity monitoring">
+To monitor window activity:
+
+```bash
+# Enable activity monitoring for a window
+tmux setw monitor-activity on
+
+# Get notification
+tmux set -g visual-activity on
+
+# Style activity notification
+tmux set -g window-status-activity-style 'fg=red,bold'
+```
+
+Activity is detected when:
+- Output is received in a non-active window
+- The window was previously quiet
+</Accordion>
+
+## Dynamic content
+
+### Shell commands
+
+Run shell commands in status line:
+
+```bash
+# Show current load average
+tmux set -g status-right "Load: #(cut -d' ' -f1-3 /proc/loadavg)"
+
+# Show git branch in current directory
+tmux set -g status-right "#(cd #{pane_current_path}; git branch 2>/dev/null | grep '^*' | cut -d' ' -f2)"
+
+# Show battery status
+tmux set -g status-right "Battery: #(pmset -g batt | grep -o '[0-9]\+%')"
+```
+
+<Note>
+Shell commands in the status line are executed periodically (controlled by `status-interval`). Avoid expensive commands that could slow down your terminal.
+</Note>
+
+### Status update interval
+
+From `status.c:178-215`, the status line updates on a timer:
+
+```c
+static void
+status_timer_callback(__unused int fd, __unused short events, void *arg)
+{
+    struct client *c = arg;
+    struct session *s = c->session;
+    struct timeval tv;
+    
+    evtimer_del(&c->status.timer);
+    
+    if (s == NULL)
+        return;
+    
+    if (c->message_string == NULL && c->prompt_string == NULL)
+        c->flags |= CLIENT_REDRAWSTATUS;
+    
+    // Get status-interval option
+    timerclear(&tv);
+    tv.tv_sec = options_get_number(s->options, "status-interval");
+    
+    if (tv.tv_sec != 0)
+        evtimer_add(&c->status.timer, &tv);
+}
+```
+
+Control the update frequency:
+
+```bash
+# Update every second
+tmux set -g status-interval 1
+
+# Update every 5 seconds (default)
+tmux set -g status-interval 5
+
+# Disable automatic updates
+tmux set -g status-interval 0
+```
+
+## Messages and prompts
+
+The status line also displays messages and prompts. From `status.c:475-526`:
+
+```c
+void
+status_message_set(struct client *c, int delay, int ignore_styles,
+    int ignore_keys, int no_freeze, const char *fmt, ...)
+{
+    va_list ap;
+    char *s;
+    
+    va_start(ap, fmt);
+    xvasprintf(&s, fmt, ap);
+    va_end(ap);
+    
+    status_message_clear(c);
+    status_push_screen(c);
+    c->message_string = s;
+    
+    // Set display time
+    if (delay == -1)
+        delay = options_get_number(c->session->options, "display-time");
+    if (delay > 0) {
+        tv.tv_sec = delay / 1000;
+        tv.tv_usec = (delay % 1000) * 1000L;
+        evtimer_set(&c->message_timer, status_message_callback, c);
+        evtimer_add(&c->message_timer, &tv);
+    }
+}
+```
+
+### Display time
+
+Control how long messages appear:
+
+```bash
+# Show messages for 2 seconds (default: 750ms)
+tmux set -g display-time 2000
+
+# Show messages for 5 seconds
+tmux set -g display-time 5000
+```
+
+### Message styling
+
+```bash
+# Style messages
+tmux set -g message-style 'fg=white,bg=red'
+
+# Style command prompt
+tmux set -g message-command-style 'fg=white,bg=blue'
+```
+
+## Advanced configurations
+
+### Conditional formatting
+
+Use format conditionals for dynamic styling:
+
+```bash
+# Show different colors based on prefix key state
+tmux set -g status-left "#{?client_prefix,#[bg=red],#[bg=green]}#[fg=black] #S "
+
+# Show pane sync indicator
+tmux set -g status-right "#{?pane_synchronized,#[bg=red] SYNC ,}%H:%M"
+```
+
+Format conditionals syntax:
+- `#{?condition,true-text,false-text}`
+- `#{==:#{variable},value}` - Equality test
+- `#{!=:#{variable},value}` - Inequality test
+- `#{||:condition1,condition2}` - Logical OR
+- `#{&&:condition1,condition2}` - Logical AND
+
+### Multi-line status
+
+```bash
+# Enable 2-line status
+tmux set -g status 2
+
+# Format for first line
+tmux set -g status-format[0] '#[align=left]Session: #S #[align=right]Host: #H'
+
+# Format for second line
+tmux set -g status-format[1] '#[align=centre]#{window_index}:#{window_name}#{window_flags}'
+```
+
+### UTF-8 symbols
+
+Enhance your status line with Unicode:
+
+```bash
+# Powerline-style arrows
+tmux set -g status-left "#[fg=black,bg=blue] #S #[fg=blue,bg=black]"
+
+# Icons for window status
+tmux set -g window-status-format " #I: #W "
+tmux set -g window-status-current-format " #I: #W "
+```
+
+## Complete example configuration
+
+```bash
+# Status bar position and styling
+tmux set -g status-position bottom
+tmux set -g status-justify left
+tmux set -g status-style 'bg=colour234,fg=colour137'
+
+# Left status - session info
+tmux set -g status-left-length 40
+tmux set -g status-left '#[fg=colour232,bg=colour154,bold] #S #[fg=colour154,bg=colour238,nobold]#[fg=colour222,bg=colour238] #(whoami) #[fg=colour238,bg=colour234,nobold]'
+
+# Window status
+tmux set -g window-status-current-style 'fg=colour81,bg=colour238,bold'
+tmux set -g window-status-current-format ' #I#[fg=colour250]:#[fg=colour255]#W#[fg=colour50]#F '
+tmux set -g window-status-style 'fg=colour138,bg=colour235'
+tmux set -g window-status-format ' #I#[fg=colour237]:#[fg=colour250]#W#[fg=colour244]#F '
+
+# Right status - system info
+tmux set -g status-right-length 100
+tmux set -g status-right '#[fg=colour233,bg=colour241,bold] %d/%m #[fg=colour233,bg=colour245,bold] %H:%M:%S '
+
+# Message styling
+tmux set -g message-style 'fg=colour232,bg=colour166,bold'
+
+# Update interval
+tmux set -g status-interval 1
+```
+
+## Performance considerations
+
+From `status.c:388-417`, the status line caches expanded formats to avoid unnecessary redraws:
+
+```c
+expanded = format_expand_time(ft, ov->string);
+if (!force &&
+    sle->expanded != NULL &&
+    strcmp(expanded, sle->expanded) == 0) {
+    // No change, skip redraw
+    free(expanded);
+    continue;
+}
+```
+
+To optimize status line performance:
+
+1. **Increase update interval** for static content:
+   ```bash
+   tmux set -g status-interval 15
+   ```
+
+2. **Avoid expensive shell commands**:
+   ```bash
+   # Bad: runs git every second
+   status-right '#(git status)'
+   
+   # Better: simple, fast command
+   status-right '#(date +%H:%M)'
+   ```
+
+3. **Use format variables** instead of shell commands when possible:
+   ```bash
+   # Instead of: #(hostname)
+   # Use: #{host}
+   ```
+
+4. **Cache command output** in your shell:
+   ```bash
+   # Create a script that caches results
+   #!/bin/sh
+   CACHE_FILE="/tmp/status-cache"
+   if [ ! -f "$CACHE_FILE" ] || [ $(($(date +%s) - $(stat -f %m "$CACHE_FILE"))) -gt 60 ]; then
+       expensive-command > "$CACHE_FILE"
+   fi
+   cat "$CACHE_FILE"
+   ```
+
+## Troubleshooting
+
+### Status line not updating
+
+```bash
+# Check status-interval
+tmux show -g status-interval
+
+# Force redraw
+tmux refresh-client
+
+# Check if status is enabled
+tmux show -g status
+```
+
+### Colors not working
+
+```bash
+# Check terminal supports 256 colors
+echo $TERM
+
+# Force 256 color support
+tmux -2
+
+# Or in tmux.conf:
+set -g default-terminal "screen-256color"
+```
+
+### Shell commands not working
+
+```bash
+# Test command outside tmux first
+cut -d' ' -f1-3 /proc/loadavg
+
+# Check for shell path issues
+tmux set -g default-shell /bin/bash
+
+# Debug with explicit shell
+status-right '#(bash -c "echo test")'
+```
+
+## Related options
+
+- `status` - Enable/disable status line
+- `status-interval` - Update interval in seconds
+- `status-position` - Position (top/bottom)
+- `status-justify` - Window list alignment (left/centre/right)
+- `status-left` - Left status format
+- `status-right` - Right status format
+- `status-style` - Status line style
+- `status-format[n]` - Format for multi-line status
+- `display-time` - Message display duration
+- `message-style` - Message style

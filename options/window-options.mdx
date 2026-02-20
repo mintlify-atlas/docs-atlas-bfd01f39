@@ -1,0 +1,567 @@
+---
+title: Window options
+description: Complete reference for tmux window and pane options that control window and pane behavior
+---
+
+Window options control the behavior of individual windows. Pane options can also be set, and inherit from window options. Set window options with `set-option -w` and pane options with `set-option -p`. Unset options inherit from the global window options.
+
+## Setting window options
+
+```bash
+# Set a global window option
+tmux set-option -wg aggressive-resize on
+
+# Set for current window only
+tmux set-option -w monitor-activity on
+
+# Set a pane option
+tmux set-option -p remain-on-exit on
+
+# View window options
+tmux show-options -w
+```
+
+## Window option reference
+
+<ParamField path="aggressive-resize" type="flag" default="off">
+  When 'window-size' is 'smallest', whether the maximum size of a window is the smallest attached session where it is the current window ('on') or the smallest session it is linked to ('off').
+  
+  ```bash
+  set-option -wg aggressive-resize on
+  ```
+</ParamField>
+
+<ParamField path="automatic-rename" type="flag" default="on">
+  Whether windows are automatically renamed. This flag is automatically disabled for an individual window when a name is specified at creation or with rename-window.
+  
+  ```bash
+  set-option -w automatic-rename off
+  ```
+</ParamField>
+
+<ParamField path="automatic-rename-format" type="string" default='#{?pane_in_mode,[tmux],#{pane_current_command}}#{?pane_dead,[dead],}'>
+  Format used to automatically rename windows.
+  
+  ```bash
+  set-option -w automatic-rename-format "#{b:pane_current_path}"
+  ```
+</ParamField>
+
+<ParamField path="clock-mode-colour" type="colour" default="4">
+  Colour of the clock in clock mode.
+  
+  ```bash
+  set-option -w clock-mode-colour cyan
+  ```
+</ParamField>
+
+<ParamField path="clock-mode-style" type="choice" default="24">
+  Time format of the clock in clock mode.
+  
+  **Choices:** `12`, `24`, `12-with-seconds`, `24-with-seconds`
+  
+  ```bash
+  set-option -w clock-mode-style 12
+  ```
+</ParamField>
+
+<ParamField path="copy-mode-match-style" type="style" default="bg=cyan,fg=black">
+  Style of search matches in copy mode.
+  
+  ```bash
+  set-option -w copy-mode-match-style "bg=yellow,fg=black"
+  ```
+</ParamField>
+
+<ParamField path="copy-mode-current-match-style" type="style" default="bg=magenta,fg=black">
+  Style of the current search match in copy mode.
+  
+  ```bash
+  set-option -w copy-mode-current-match-style "bg=red,fg=white,bold"
+  ```
+</ParamField>
+
+<ParamField path="copy-mode-mark-style" type="style" default="bg=red,fg=black">
+  Style of the marked line in copy mode.
+  
+  ```bash
+  set-option -w copy-mode-mark-style "bg=blue,fg=white"
+  ```
+</ParamField>
+
+<ParamField path="fill-character" type="string" default="">
+  Character used to fill unused parts of window. Empty uses default.
+  
+  ```bash
+  set-option -w fill-character "·"
+  ```
+</ParamField>
+
+<ParamField path="main-pane-height" type="string" default="24">
+  Height of the main pane in the 'main-horizontal' layout. This may be a percentage, for example '10%'.
+  
+  ```bash
+  set-option -w main-pane-height 30
+  set-option -w main-pane-height "50%"
+  ```
+</ParamField>
+
+<ParamField path="main-pane-width" type="string" default="80">
+  Width of the main pane in the 'main-vertical' layout. This may be a percentage, for example '10%'.
+  
+  ```bash
+  set-option -w main-pane-width 120
+  set-option -w main-pane-width "60%"
+  ```
+</ParamField>
+
+<ParamField path="mode-keys" type="choice" default="emacs">
+  Key set used in copy mode.
+  
+  **Choices:** `emacs`, `vi`
+  
+  ```bash
+  set-option -wg mode-keys vi
+  ```
+</ParamField>
+
+<ParamField path="mode-style" type="style" default="noattr,bg=yellow,fg=black">
+  Style of indicators and highlighting in modes.
+  
+  ```bash
+  set-option -w mode-style "bg=cyan,fg=black,bold"
+  ```
+</ParamField>
+
+<ParamField path="monitor-activity" type="flag" default="off">
+  Whether an alert is triggered by activity. Monitor for activity in the window. Windows with activity are highlighted in the status line.
+  
+  ```bash
+  set-option -w monitor-activity on
+  ```
+</ParamField>
+
+<ParamField path="monitor-bell" type="flag" default="on">
+  Whether an alert is triggered by a bell. Windows with a bell are highlighted in the status line.
+  
+  ```bash
+  set-option -w monitor-bell off
+  ```
+</ParamField>
+
+<ParamField path="monitor-silence" type="number" default="0">
+  Time after which an alert is triggered by silence (in seconds). Zero means no alert.
+  
+  <Note>
+  Minimum: 0, Maximum: INT_MAX
+  </Note>
+  
+  ```bash
+  set-option -w monitor-silence 60
+  ```
+</ParamField>
+
+<ParamField path="other-pane-height" type="string" default="0">
+  Height of the other panes in the 'main-horizontal' layout. This may be a percentage, for example '10%'.
+  
+  ```bash
+  set-option -w other-pane-height "20%"
+  ```
+</ParamField>
+
+<ParamField path="other-pane-width" type="string" default="0">
+  Width of the other panes in the 'main-vertical' layout. This may be a percentage, for example '10%'.
+  
+  ```bash
+  set-option -w other-pane-width "25%"
+  ```
+</ParamField>
+
+<ParamField path="pane-active-border-style" type="style" default='#{?pane_in_mode,fg=yellow,#{?synchronize-panes,fg=red,fg=green}}'>
+  Style of the active pane border.
+  
+  ```bash
+  set-option -w pane-active-border-style "fg=blue,bold"
+  ```
+</ParamField>
+
+<ParamField path="pane-base-index" type="number" default="0">
+  Index of the first pane in each window.
+  
+  <Note>
+  Minimum: 0, Maximum: USHRT_MAX
+  </Note>
+  
+  ```bash
+  set-option -w pane-base-index 1
+  ```
+</ParamField>
+
+<ParamField path="pane-border-format" type="string" default='#{?pane_active,#[reverse],}#{pane_index}#[default] "#{pane_title}"'>
+  Format of text in the pane status lines.
+  
+  ```bash
+  set-option -w pane-border-format " [ ###P #T ] "
+  ```
+</ParamField>
+
+<ParamField path="pane-border-indicators" type="choice" default="colour">
+  Whether to indicate the active pane by colouring border or displaying arrow markers.
+  
+  **Choices:** `off`, `colour`, `arrows`, `both`
+  
+  ```bash
+  set-option -w pane-border-indicators both
+  ```
+</ParamField>
+
+<ParamField path="pane-border-lines" type="choice" default="single">
+  Type of characters used to draw pane border lines. Some of these are only supported on terminals with UTF-8 support.
+  
+  **Choices:** `single`, `double`, `heavy`, `simple`, `number`, `spaces`
+  
+  - `single`: Single lines using ACS or UTF-8 characters
+  - `double`: Double lines using UTF-8 characters
+  - `heavy`: Heavy lines using UTF-8 characters
+  - `simple`: Simple ASCII characters
+  - `number`: The pane number
+  - `spaces`: Space characters
+  
+  ```bash
+  set-option -w pane-border-lines double
+  ```
+</ParamField>
+
+<ParamField path="pane-border-status" type="choice" default="off">
+  Position of the pane status lines.
+  
+  **Choices:** `off`, `top`, `bottom`
+  
+  ```bash
+  set-option -w pane-border-status top
+  ```
+</ParamField>
+
+<ParamField path="pane-border-style" type="style" default="default">
+  Style of the pane status lines.
+  
+  ```bash
+  set-option -w pane-border-style "fg=white"
+  ```
+</ParamField>
+
+<ParamField path="pane-scrollbars" type="choice" default="off">
+  Pane scrollbar state. When enabled, a character based scrollbar appears on the left or right of each pane.
+  
+  **Choices:** `off`, `modal`, `on`
+  
+  - `off`: No scrollbar
+  - `modal`: Scrollbar only in copy mode or view mode
+  - `on`: Scrollbar always visible
+  
+  ```bash
+  set-option -w pane-scrollbars modal
+  ```
+</ParamField>
+
+<ParamField path="pane-scrollbars-position" type="choice" default="right">
+  Pane scrollbar position.
+  
+  **Choices:** `right`, `left`
+  
+  ```bash
+  set-option -w pane-scrollbars-position left
+  ```
+</ParamField>
+
+<ParamField path="pane-scrollbars-style" type="style" default="bg=black,fg=white,width=1,pad=0">
+  Style of the pane scrollbar. The foreground colour is used for the slider, the background for the rest of the scrollbar. The `width` attribute sets the width of the scrollbar and the `pad` attribute the padding between the scrollbar and the pane.
+  
+  ```bash
+  set-option -w pane-scrollbars-style "bg=blue,fg=cyan,width=2,pad=1"
+  ```
+</ParamField>
+
+<ParamField path="tiled-layout-max-columns" type="number" default="0">
+  Maximum number of columns in the 'tiled' layout. A value of 0 means no limit.
+  
+  <Note>
+  Minimum: 0, Maximum: USHRT_MAX
+  </Note>
+  
+  ```bash
+  set-option -w tiled-layout-max-columns 4
+  ```
+</ParamField>
+
+<ParamField path="window-size" type="choice" default="latest">
+  How window size is calculated. 'latest' uses the size of the most recently used client, 'largest' the largest client, 'smallest' the smallest client and 'manual' a size set by the 'resize-window' command.
+  
+  **Choices:** `largest`, `smallest`, `manual`, `latest`
+  
+  ```bash
+  set-option -wg window-size largest
+  ```
+</ParamField>
+
+<ParamField path="window-status-activity-style" type="style" default="reverse">
+  Style of windows in the status line with an activity alert.
+  
+  ```bash
+  set-option -w window-status-activity-style "fg=yellow,bold"
+  ```
+</ParamField>
+
+<ParamField path="window-status-bell-style" type="style" default="reverse">
+  Style of windows in the status line with a bell alert.
+  
+  ```bash
+  set-option -w window-status-bell-style "fg=red,bold"
+  ```
+</ParamField>
+
+<ParamField path="window-status-current-format" type="string" default='#I:#W#{?window_flags,#{window_flags}, }'>
+  Format of the current window in the status line.
+  
+  ```bash
+  set-option -w window-status-current-format " #I:#W#F "
+  ```
+</ParamField>
+
+<ParamField path="window-status-current-style" type="style" default="default">
+  Style of the current window in the status line.
+  
+  ```bash
+  set-option -w window-status-current-style "bg=red,fg=white,bold"
+  ```
+</ParamField>
+
+<ParamField path="window-status-format" type="string" default='#I:#W#{?window_flags,#{window_flags}, }'>
+  Format of windows in the status line, except the current window.
+  
+  ```bash
+  set-option -w window-status-format " #I:#W "
+  ```
+</ParamField>
+
+<ParamField path="window-status-last-style" type="style" default="default">
+  Style of the last window in the status line.
+  
+  ```bash
+  set-option -w window-status-last-style "fg=yellow"
+  ```
+</ParamField>
+
+<ParamField path="window-status-separator" type="string" default=" ">
+  Separator between windows in the status line.
+  
+  ```bash
+  set-option -w window-status-separator " | "
+  ```
+</ParamField>
+
+<ParamField path="window-status-style" type="style" default="default">
+  Style of windows in the status line, except the current and last windows.
+  
+  ```bash
+  set-option -w window-status-style "fg=white"
+  ```
+</ParamField>
+
+<ParamField path="wrap-search" type="flag" default="on">
+  Whether searching in copy mode should wrap at the top or bottom.
+  
+  ```bash
+  set-option -w wrap-search off
+  ```
+</ParamField>
+
+## Pane option reference
+
+<ParamField path="allow-passthrough" type="choice" default="off">
+  Whether applications are allowed to use the escape sequence to bypass tmux. Can be 'off' (disallowed), 'on' (allowed if the pane is visible), or 'all' (allowed even if the pane is invisible).
+  
+  **Choices:** `off`, `on`, `all`
+  
+  ```bash
+  set-option -p allow-passthrough on
+  ```
+</ParamField>
+
+<ParamField path="allow-rename" type="flag" default="off">
+  Whether applications are allowed to use the escape sequence to rename windows.
+  
+  ```bash
+  set-option -p allow-rename on
+  ```
+</ParamField>
+
+<ParamField path="allow-set-title" type="flag" default="on">
+  Whether applications are allowed to use the escape sequence to set the pane title.
+  
+  ```bash
+  set-option -p allow-set-title off
+  ```
+</ParamField>
+
+<ParamField path="alternate-screen" type="flag" default="on">
+  Whether applications are allowed to use the alternate screen.
+  
+  ```bash
+  set-option -p alternate-screen off
+  ```
+</ParamField>
+
+<ParamField path="cursor-colour" type="colour" default="-1">
+  Colour of the cursor.
+  
+  ```bash
+  set-option -p cursor-colour cyan
+  ```
+</ParamField>
+
+<ParamField path="cursor-style" type="choice" default="default">
+  Style of the cursor.
+  
+  **Choices:** `default`, `blinking-block`, `block`, `blinking-underline`, `underline`, `blinking-bar`, `bar`
+  
+  ```bash
+  set-option -p cursor-style blinking-bar
+  ```
+</ParamField>
+
+<ParamField path="pane-colours" type="colour array" default="">
+  The default colour palette for colours zero to 255. Each entry in the array defines the colour tmux uses when the colour with that index is requested.
+  
+  ```bash
+  set-option -p pane-colours[1] "#ff0000"
+  ```
+</ParamField>
+
+<ParamField path="remain-on-exit" type="choice" default="off">
+  Whether panes should remain ('on') or be automatically killed ('off' or 'failed') when the program inside exits.
+  
+  **Choices:** `off`, `on`, `failed`
+  
+  - `off`: Pane destroyed when program exits
+  - `on`: Pane remains when program exits
+  - `failed`: Pane remains only if exit status is non-zero
+  
+  ```bash
+  set-option -p remain-on-exit on
+  ```
+</ParamField>
+
+<ParamField path="remain-on-exit-format" type="string" default='Pane is dead (status #{pane_dead_status}, #{t:pane_dead_time})'>
+  Message shown after the program in a pane has exited, if remain-on-exit is enabled.
+  
+  ```bash
+  set-option -p remain-on-exit-format "[Exited: #{pane_dead_status}]"
+  ```
+</ParamField>
+
+<ParamField path="scroll-on-clear" type="flag" default="on">
+  Whether the contents of the screen should be scrolled into history when clearing the whole screen.
+  
+  ```bash
+  set-option -p scroll-on-clear off
+  ```
+</ParamField>
+
+<ParamField path="synchronize-panes" type="flag" default="off">
+  Whether typing should be sent to all panes simultaneously.
+  
+  <Warning>
+  Be careful with this option as all panes will receive the same input.
+  </Warning>
+  
+  ```bash
+  set-option -p synchronize-panes on
+  ```
+</ParamField>
+
+<ParamField path="window-active-style" type="style" default="default">
+  Default style of the active pane.
+  
+  ```bash
+  set-option -p window-active-style "bg=black"
+  ```
+</ParamField>
+
+<ParamField path="window-style" type="style" default="default">
+  Default style of panes that are not the active pane.
+  
+  ```bash
+  set-option -p window-style "bg=colour234"
+  ```
+</ParamField>
+
+## Common configurations
+
+<Accordion title="Vi copy mode">
+  ```bash
+  # Use vi keys in copy mode
+  set-option -wg mode-keys vi
+  
+  # Vi-style visual selection
+  bind-key -T copy-mode-vi v send-keys -X begin-selection
+  bind-key -T copy-mode-vi y send-keys -X copy-selection-and-cancel
+  ```
+</Accordion>
+
+<Accordion title="Custom window status">
+  ```bash
+  # Window status format
+  set-option -wg window-status-format " #I:#W#F "
+  set-option -wg window-status-current-format " #I:#W#F "
+  
+  # Window status styles
+  set-option -wg window-status-style "fg=white,bg=black"
+  set-option -wg window-status-current-style "fg=black,bg=green,bold"
+  set-option -wg window-status-activity-style "fg=yellow,bg=black"
+  set-option -wg window-status-bell-style "fg=red,bg=black,bold"
+  ```
+</Accordion>
+
+<Accordion title="Pane borders">
+  ```bash
+  # Pane border style
+  set-option -w pane-border-style "fg=white"
+  set-option -w pane-active-border-style "fg=green,bold"
+  
+  # Use double lines for borders
+  set-option -w pane-border-lines double
+  
+  # Show pane numbers in borders
+  set-option -w pane-border-status top
+  set-option -w pane-border-format " #{pane_index} #{pane_title} "
+  ```
+</Accordion>
+
+<Accordion title="Activity monitoring">
+  ```bash
+  # Monitor for activity in windows
+  set-option -w monitor-activity on
+  
+  # Monitor for silence (30 seconds)
+  set-option -w monitor-silence 30
+  
+  # Style windows with activity
+  set-option -w window-status-activity-style "fg=yellow,bold"
+  ```
+</Accordion>
+
+<Accordion title="Pane numbering">
+  ```bash
+  # Start pane numbering at 1 (matching window numbering)
+  set-option -w pane-base-index 1
+  ```
+</Accordion>
+
+<Accordion title="Highlight active pane">
+  ```bash
+  # Dim inactive panes
+  set-option -w window-style "fg=colour247,bg=colour236"
+  set-option -w window-active-style "fg=colour250,bg=black"
+  ```
+</Accordion>

@@ -1,0 +1,658 @@
+---
+title: Key binding commands
+description: Commands for customizing keyboard shortcuts and managing key bindings in tmux
+---
+
+## Overview
+
+Key bindings allow you to customize keyboard shortcuts in tmux. You can bind commands to keys with or without the prefix key, create custom key tables, and configure repeatable bindings.
+
+## Key specification
+
+### Standard keys
+
+Most keys represent themselves:
+- Letters: `A` to `Z`, `a` to `z`
+- Numbers: `0` to `9`
+- Punctuation: `,`, `.`, `/`, etc.
+
+### Modifier prefixes
+
+- **Ctrl**: `C-` or `^` (e.g., `C-a`, `^a`)
+- **Shift**: `S-` (e.g., `S-F1`)
+- **Alt/Meta**: `M-` (e.g., `M-1`)
+
+### Special key names
+
+| Key Name | Description |
+|----------|-------------|
+| `Up`, `Down`, `Left`, `Right` | Arrow keys |
+| `BSpace` | Backspace |
+| `BTab` | Back-tab (Shift-Tab) |
+| `DC` | Delete |
+| `End` | End key |
+| `Enter` | Enter/Return |
+| `Escape` | Escape key |
+| `F1` to `F12` | Function keys |
+| `Home` | Home key |
+| `IC` | Insert |
+| `NPage`, `PageDown`, `PgDn` | Page Down |
+| `PPage`, `PageUp`, `PgUp` | Page Up |
+| `Space` | Space bar |
+| `Tab` | Tab key |
+
+### Binding special characters
+
+To bind quote characters, use quotation marks:
+
+```bash
+bind-key '"' split-window
+bind-key "'" new-window
+```
+
+## Key tables
+
+tmux uses key tables to organize bindings:
+
+- **prefix**: Keys pressed after the prefix key (default `C-b`)
+- **root**: Keys pressed without prefix
+- **copy-mode**: Keys in copy mode (emacs style)
+- **copy-mode-vi**: Keys in copy mode (vi style)
+- **Custom tables**: User-defined tables
+
+## Key binding commands
+
+### bind-key
+
+Bind a key to a command.
+
+**Syntax:**
+```bash
+bind-key [-nr] [-N note] [-T key-table] key [command [argument ...]]
+```
+
+**Alias:** `bind`
+
+<ParamField path="key" type="string">
+  Key to bind (with optional modifiers)
+</ParamField>
+
+<ParamField path="-T" type="string">
+  Key table name (default: `prefix`)
+</ParamField>
+
+<ParamField path="-n" type="flag">
+  Bind in root table (no prefix required) - alias for `-T root`
+</ParamField>
+
+<ParamField path="-r" type="flag">
+  Key may repeat without pressing prefix again
+</ParamField>
+
+<ParamField path="-N" type="string">
+  Attach a note to the key (shown with `list-keys -N`)
+</ParamField>
+
+**Examples:**
+
+```bash
+# Bind in prefix table (requires C-b first)
+tmux bind-key c new-window
+
+# Bind without prefix
+tmux bind-key -n C-n next-window
+
+# Bind with repeat
+tmux bind-key -r C-Up resize-pane -U
+tmux bind-key -r C-Down resize-pane -D
+
+# Bind multiple commands
+tmux bind-key R source-file ~/.tmux.conf \; display-message "Config reloaded"
+
+# Bind with note
+tmux bind-key -N "Split window horizontally" | split-window -h
+
+# Bind to custom key table
+tmux bind-key -T mytable a send-keys "hello"
+
+# Bind Alt keys
+tmux bind-key -n M-1 select-window -t :1
+tmux bind-key -n M-2 select-window -t :2
+```
+
+### Repeatable bindings
+
+With `-r`, the key can be pressed multiple times within the repeat timeout without pressing the prefix again:
+
+```bash
+# Set repeat timeout (milliseconds)
+tmux set-option repeat-time 500
+
+# Bind repeating resize keys
+tmux bind-key -r h resize-pane -L 5
+tmux bind-key -r j resize-pane -D 5
+tmux bind-key -r k resize-pane -U 5
+tmux bind-key -r l resize-pane -R 5
+```
+
+<Note>
+Press `C-b h h h` to resize left three times without re-entering the prefix.
+</Note>
+
+### Command sequences
+
+Bind multiple commands to a single key:
+
+```bash
+# Using semicolons
+tmux bind-key S split-window \; select-layout even-vertical
+
+# Using command blocks
+tmux bind-key C {
+  set-option -g status-style bg=red
+  display-message "Status changed"
+}
+```
+
+### unbind-key
+
+Remove a key binding.
+
+**Syntax:**
+```bash
+unbind-key [-anq] [-T key-table] key
+```
+
+**Alias:** `unbind`
+
+<ParamField path="key" type="string">
+  Key to unbind
+</ParamField>
+
+<ParamField path="-T" type="string">
+  Key table name
+</ParamField>
+
+<ParamField path="-n" type="flag">
+  Unbind from root table
+</ParamField>
+
+<ParamField path="-a" type="flag">
+  Remove all key bindings
+</ParamField>
+
+<ParamField path="-q" type="flag">
+  Suppress errors if key is not bound
+</ParamField>
+
+**Examples:**
+
+```bash
+# Unbind specific key
+tmux unbind-key c
+
+# Unbind from root table
+tmux unbind-key -n C-n
+
+# Unbind from custom table
+tmux unbind-key -T mytable a
+
+# Remove all bindings (dangerous!)
+tmux unbind-key -a
+
+# Unbind with error suppression
+tmux unbind-key -q x
+```
+
+<Warning>
+Using `unbind-key -a` removes all key bindings including defaults. You'll need to recreate any bindings you want to keep.
+</Warning>
+
+### list-keys
+
+List all key bindings.
+
+**Syntax:**
+```bash
+list-keys [-1aN] [-P prefix-string] [-T key-table] [key]
+```
+
+**Alias:** `lsk`
+
+<ParamField path="-T" type="string">
+  List only keys in specified table
+</ParamField>
+
+<ParamField path="-N" type="flag">
+  List only keys with attached notes
+</ParamField>
+
+<ParamField path="-1" type="flag">
+  List only first matching key
+</ParamField>
+
+<ParamField path="-a" type="flag">
+  With -N, include keys without notes
+</ParamField>
+
+<ParamField path="-P" type="string">
+  Prefix to print before each key
+</ParamField>
+
+**Examples:**
+
+```bash
+# List all bindings
+tmux list-keys
+
+# List prefix table bindings
+tmux list-keys -T prefix
+
+# List root table bindings
+tmux list-keys -T root
+
+# List copy mode bindings
+tmux list-keys -T copy-mode-vi
+
+# List only keys with notes
+tmux list-keys -N
+
+# Show specific key binding
+tmux list-keys -T prefix c
+```
+
+**Output format:**
+
+By default, bindings are shown as `bind-key` commands:
+
+```
+bind-key -T prefix c new-window
+bind-key -T prefix n next-window
+bind-key -T root C-Left resize-pane -L
+```
+
+With `-N`, only key and note are shown:
+
+```
+C-b c     Create a new window
+C-b n     Move to next window
+```
+
+## Sending keys
+
+### send-keys
+
+Send keystrokes to a window or client.
+
+**Syntax:**
+```bash
+send-keys [-FHKlMRX] [-c target-client] [-N repeat-count]
+          [-t target-pane] [key ...]
+```
+
+**Alias:** `send`
+
+<ParamField path="key" type="string">
+  Key name or literal string to send
+</ParamField>
+
+<ParamField path="-t" type="string">
+  Target pane to send keys to
+</ParamField>
+
+<ParamField path="-l" type="flag">
+  Treat keys as literal UTF-8 characters (disable key name lookup)
+</ParamField>
+
+<ParamField path="-H" type="flag">
+  Each key is a hexadecimal number for ASCII character
+</ParamField>
+
+<ParamField path="-R" type="flag">
+  Reset terminal state
+</ParamField>
+
+<ParamField path="-M" type="flag">
+  Pass through mouse event
+</ParamField>
+
+<ParamField path="-X" type="flag">
+  Send command to copy mode
+</ParamField>
+
+<ParamField path="-N" type="number">
+  Repeat count
+</ParamField>
+
+<ParamField path="-F" type="flag">
+  Expand formats in arguments
+</ParamField>
+
+<ParamField path="-K" type="flag">
+  Send keys to client's key table instead of pane
+</ParamField>
+
+**Examples:**
+
+```bash
+# Send literal text
+tmux send-keys "Hello, World!" Enter
+
+# Send to specific pane
+tmux send-keys -t :1.0 "npm start" C-m
+
+# Send special keys
+tmux send-keys C-c
+tmux send-keys C-a C-k
+tmux send-keys Up Up Enter
+
+# Send literal string (don't interpret as keys)
+tmux send-keys -l "C-c won't send Ctrl-C"
+
+# Send and reset terminal
+tmux send-keys -R
+
+# Use in copy mode
+tmux send-keys -X begin-selection
+tmux send-keys -X copy-selection
+
+# Send with repeat
+tmux send-keys -N 10 Down
+```
+
+### Key name reference
+
+Common key combinations:
+
+```bash
+C-m       # Enter/Return
+C-i       # Tab
+C-[       # Escape
+C-h       # Backspace (on some terminals)
+C-?       # Delete (on some terminals)
+```
+
+### send-prefix
+
+Send the prefix key to a pane.
+
+**Syntax:**
+```bash
+send-prefix [-2] [-t target-pane]
+```
+
+<ParamField path="-2" type="flag">
+  Send secondary prefix key
+</ParamField>
+
+<ParamField path="-t" type="string">
+  Target pane
+</ParamField>
+
+**Examples:**
+
+```bash
+# Send prefix to nested tmux
+tmux send-prefix
+
+# Send secondary prefix
+tmux send-prefix -2
+```
+
+<Tip>
+Use `C-b C-b` to send the prefix key to a nested tmux session. This is bound by default: `bind-key C-b send-prefix`.
+</Tip>
+
+## Custom key tables
+
+Create custom key tables for complex workflows:
+
+```bash
+# Create a resize key table
+tmux bind-key r switch-client -T resize
+tmux bind-key -T resize h resize-pane -L 5
+tmux bind-key -T resize j resize-pane -D 5
+tmux bind-key -T resize k resize-pane -U 5
+tmux bind-key -T resize l resize-pane -R 5
+
+# Usage: C-b r, then h/j/k/l to resize
+```
+
+### Multi-key sequences
+
+Create key sequences using custom tables:
+
+```bash
+# Create a three-key sequence: C-b a b c
+tmux bind-key -T table2 c list-keys
+tmux bind-key -T table1 b switch-client -T table2
+tmux bind-key -T prefix a switch-client -T table1
+
+# Now press: C-b a b c
+```
+
+## Default key bindings
+
+Common default bindings in the prefix table:
+
+| Key | Command | Description |
+|-----|---------|-------------|
+| `c` | `new-window` | Create new window |
+| `d` | `detach-client` | Detach from session |
+| `n` | `next-window` | Next window |
+| `p` | `previous-window` | Previous window |
+| `l` | `last-window` | Last window |
+| `%` | `split-window -h` | Split horizontally |
+| `"` | `split-window -v` | Split vertically |
+| `x` | `kill-pane` | Kill pane |
+| `&` | `kill-window` | Kill window |
+| `,` | `rename-window` | Rename window |
+| `$` | `rename-session` | Rename session |
+| `[` | `copy-mode` | Enter copy mode |
+| `]` | `paste-buffer` | Paste buffer |
+| `z` | `resize-pane -Z` | Toggle pane zoom |
+| `{` | `swap-pane -U` | Swap with previous |
+| `}` | `swap-pane -D` | Swap with next |
+| `?` | `list-keys` | Show key bindings |
+| `:` | `command-prompt` | Enter command mode |
+| `Space` | `next-layout` | Next layout |
+| `C-o` | `rotate-window` | Rotate panes |
+
+### Arrow key bindings
+
+Default arrow key bindings:
+
+```bash
+bind-key -T prefix Up select-pane -U
+bind-key -T prefix Down select-pane -D
+bind-key -T prefix Left select-pane -L
+bind-key -T prefix Right select-pane -R
+
+bind-key -T prefix C-Up resize-pane -U 1
+bind-key -T prefix C-Down resize-pane -D 1
+bind-key -T prefix C-Left resize-pane -L 1
+bind-key -T prefix C-Right resize-pane -R 1
+
+bind-key -T prefix M-Up resize-pane -U 5
+bind-key -T prefix M-Down resize-pane -D 5
+bind-key -T prefix M-Left resize-pane -L 5
+bind-key -T prefix M-Right resize-pane -R 5
+```
+
+## Practical binding examples
+
+### Vim-style pane navigation
+
+```bash
+tmux bind-key h select-pane -L
+tmux bind-key j select-pane -D
+tmux bind-key k select-pane -U
+tmux bind-key l select-pane -R
+```
+
+### Window management
+
+```bash
+# Create numbered window bindings
+tmux bind-key -n M-1 select-window -t :1
+tmux bind-key -n M-2 select-window -t :2
+tmux bind-key -n M-3 select-window -t :3
+
+# Create and name window
+tmux bind-key C command-prompt -p "Window name:" "new-window -n '%%'"
+
+# Kill without confirmation
+tmux bind-key X kill-pane
+```
+
+### Session management
+
+```bash
+# Quick session switcher
+tmux bind-key S choose-tree -s
+
+# Create new session
+tmux bind-key N command-prompt -p "Session name:" "new-session -s '%%'"
+```
+
+### Copy mode shortcuts
+
+```bash
+# Quick copy mode entry
+tmux bind-key -n M-PageUp copy-mode -u
+
+# Copy mode vi style
+tmux set-option -g mode-keys vi
+tmux bind-key -T copy-mode-vi v send-keys -X begin-selection
+tmux bind-key -T copy-mode-vi y send-keys -X copy-selection
+```
+
+### Reload configuration
+
+```bash
+tmux bind-key r source-file ~/.tmux.conf \; display-message "Config reloaded!"
+```
+
+### Synchronize panes toggle
+
+```bash
+tmux bind-key S set-window-option synchronize-panes \; display-message "Sync #{?synchronize-panes,ON,OFF}"
+```
+
+### Open URL from pane
+
+```bash
+tmux bind-key u capture-pane \; save-buffer /tmp/tmux-buffer \; run-shell "urlview /tmp/tmux-buffer"
+```
+
+## Mouse bindings
+
+Bind mouse events:
+
+```bash
+# Enable mouse support
+tmux set-option -g mouse on
+
+# Custom mouse bindings
+tmux bind-key -n MouseDown1Status select-window -t=
+tmux bind-key -n MouseDrag1Pane select-pane -t= \; resize-pane -M
+```
+
+## Configuration file examples
+
+### Complete configuration
+
+```bash
+# ~/.tmux.conf
+
+# Remap prefix to C-a
+unbind C-b
+set-option -g prefix C-a
+bind-key C-a send-prefix
+
+# Split panes using | and -
+unbind '"'
+unbind %
+bind-key | split-window -h
+bind-key - split-window -v
+
+# Reload config
+bind-key r source-file ~/.tmux.conf \; display-message "Config reloaded!"
+
+# Vim-style pane navigation
+bind-key h select-pane -L
+bind-key j select-pane -D
+bind-key k select-pane -U
+bind-key l select-pane -R
+
+# Resize panes with vim keys
+bind-key -r H resize-pane -L 5
+bind-key -r J resize-pane -D 5
+bind-key -r K resize-pane -U 5
+bind-key -r L resize-pane -R 5
+
+# Window management
+bind-key -n M-1 select-window -t :1
+bind-key -n M-2 select-window -t :2
+bind-key -n M-3 select-window -t :3
+```
+
+### Minimal vi-style configuration
+
+```bash
+# Vi keys in copy mode
+set-option -g mode-keys vi
+
+# Vi-style selection and copy
+bind-key -T copy-mode-vi v send-keys -X begin-selection
+bind-key -T copy-mode-vi y send-keys -X copy-selection-and-cancel
+bind-key -T copy-mode-vi r send-keys -X rectangle-toggle
+
+# Vi-style pane switching
+bind-key h select-pane -L
+bind-key j select-pane -D
+bind-key k select-pane -U
+bind-key l select-pane -R
+```
+
+<Note>
+To view all current bindings including defaults, use `tmux list-keys`. To see only your custom bindings, check your configuration file.
+</Note>
+
+## Troubleshooting key bindings
+
+### Check if key is bound
+
+```bash
+# Check specific key
+tmux list-keys -T prefix c
+
+# Check all tables for a key
+tmux list-keys | grep '^bind.*"c"'
+```
+
+### Test key binding
+
+```bash
+# Temporarily bind to test
+tmux bind-key T display-message "Key T pressed"
+
+# If no message appears, check:
+# 1. Terminal is sending the right key
+# 2. No conflicting binding exists
+# 3. Prefix key was pressed first (if needed)
+```
+
+### Debug key sequences
+
+```bash
+# Show what keys tmux receives
+tmux bind-key -n C-x display-message "Got C-x"
+
+# Use showkey command outside tmux
+showkey -a
+```
+
+<Tip>
+If a key binding isn't working, check if another program (like vim or your shell) is capturing the key first.
+</Tip>

@@ -1,80 +1,298 @@
 ---
-title: "Quickstart"
-description: "Start building awesome documentation in minutes"
+title: Quick start guide
+description: Learn tmux essentials in 5 minutes - create sessions, split panes, and master the basics
 ---
 
-## Get started in three steps
+## Starting tmux
 
-Get your documentation site running locally and make your first customization.
+Start a new tmux session with:
 
-### Step 1: Set up your local environment
+```bash
+tmux
+```
 
-<AccordionGroup>
-  <Accordion icon="copy" title="Clone your docs locally">
-    During the onboarding process, you created a GitHub repository with your docs content if you didn't already have one. You can find a link to this repository in your [dashboard](https://dashboard.mintlify.com).
-    
-    To clone the repository locally so that you can make and preview changes to your docs, follow the [Cloning a repository](https://docs.github.com/en/repositories/creating-and-managing-repositories/cloning-a-repository) guide in the GitHub docs.
-  </Accordion>
-  <Accordion icon="rectangle-terminal" title="Start the preview server">
-    1. Install the Mintlify CLI: `npm i -g mint`
-    2. Navigate to your docs directory and run: `mint dev`
-    3. Open `http://localhost:3000` to see your docs live!
-    
-    <Tip>Your preview updates automatically as you edit files.</Tip>
-  </Accordion>
-</AccordionGroup>
+Or create a named session:
 
-### Step 2: Deploy your changes
+```bash
+tmux new -s mysession
+```
 
-<AccordionGroup>
-  <Accordion icon="github" title="Install our GitHub app">
-    Install the Mintlify GitHub app from your [dashboard](https://dashboard.mintlify.com/settings/organization/github-app).
-    
-    Our GitHub app automatically deploys your changes to your docs site, so you don't need to manage deployments yourself.
-</Accordion>
-<Accordion icon="palette" title="Update your site name and colors">
-    For a first change, let's update the name and colors of your docs site.
+You should now see a status bar at the bottom of your terminal with information about your session.
 
-    1. Open `docs.json` in your editor.
-    2. Change the `"name"` field to your project name.
-    3. Update the `"colors"` to match your brand.
-    4. Save and see your changes instantly at `http://localhost:3000`.
+<Tip>
+Naming your sessions makes it easier to manage multiple sessions and reattach to specific ones later.
+</Tip>
 
-    <Tip>Try changing the primary color to see an immediate difference!</Tip>
-  </Accordion>
-</AccordionGroup>
+## Understanding the prefix key
 
-### Step 3: Go live
+All tmux commands require a **prefix key** before the command key. By default, this is `C-b` (Ctrl-b).
 
-<Accordion icon="rocket" title="Publish your docs">
-  1. Commit and push your changes.
-  2. Your docs will update and be live in moments!
-</Accordion>
+To execute a command:
+1. Press and release `Ctrl-b`
+2. Press the command key
+
+For example, `C-b c` means: press `Ctrl-b`, release, then press `c`.
+
+<Note>
+Throughout this guide, we'll use `C-b` to represent the prefix key. If you've customized it to `C-a` or another key, use your custom prefix instead.
+</Note>
+
+## Essential commands
+
+<Steps>
+  <Step title="Create a new window">
+    Press `C-b c` to create a new window.
+
+    Windows are numbered starting from 0 and appear in the status bar. Think of windows like tabs in a browser.
+  </Step>
+
+  <Step title="Navigate between windows">
+    - `C-b n` - Next window
+    - `C-b p` - Previous window
+    - `C-b 0-9` - Select window by number
+    - `C-b w` - Choose window interactively
+  </Step>
+
+  <Step title="Split the current pane">
+    - `C-b %` - Split pane vertically (left and right)
+    - `C-b "` - Split pane horizontally (top and bottom)
+
+    <Tip>
+    Remember: `%` looks like a vertical split, and `"` is above `'` (higher up, like a horizontal split).
+    </Tip>
+  </Step>
+
+  <Step title="Navigate between panes">
+    - `C-b o` - Go to the next pane
+    - `C-b ;` - Toggle between current and previous pane
+    - `C-b Up/Down/Left/Right` - Move to the pane in that direction
+  </Step>
+
+  <Step title="Detach from the session">
+    Press `C-b d` to detach from your session.
+
+    The session continues running in the background. All your programs keep running.
+  </Step>
+</Steps>
+
+## Session management
+
+### List existing sessions
+
+```bash
+tmux ls
+```
+
+Or from within tmux: `C-b s` (shows interactive list)
+
+### Attach to a session
+
+```bash
+# Attach to the most recently used session
+tmux attach
+
+# Attach to a specific session by name
+tmux attach -t mysession
+```
+
+<Note>
+If you try to create a new session when one already exists, you'll have multiple independent sessions. Use `tmux attach` instead to reconnect to existing sessions.
+</Note>
+
+### Create or attach to a session
+
+```bash
+# Create session 'dev' or attach if it already exists
+tmux new -A -s dev
+```
+
+## Pane operations
+
+### Resize panes
+
+- `C-b C-Up/Down/Left/Right` - Resize by 1 cell
+- `C-b M-Up/Down/Left/Right` - Resize by 5 cells (M = Meta/Alt)
+
+### Close a pane
+
+- Type `exit` or press `Ctrl-d` in the pane
+- Or use `C-b x` and confirm with `y`
+
+### Zoom a pane
+
+`C-b z` - Toggle zoom on the current pane (makes it fill the window)
+
+## Window operations
+
+### Rename a window
+
+```bash
+C-b ,
+```
+
+This opens a prompt to enter a new name for the current window.
+
+### Close a window
+
+```bash
+C-b &
+```
+
+Confirm with `y`. This closes all panes in the window.
+
+## Copy mode
+
+Copy mode allows you to view history and copy text without using a mouse.
+
+<Steps>
+  <Step title="Enter copy mode">
+    Press `C-b [` to enter copy mode.
+
+    You can now use arrow keys or vi/emacs keys to navigate.
+  </Step>
+
+  <Step title="Navigate and select">
+    By default, tmux uses emacs-style keys:
+    - Arrow keys to move
+    - `C-Space` to start selection
+    - `M-w` to copy selection
+
+    Or configure vi mode (see configuration section).
+  </Step>
+
+  <Step title="Paste">
+    Press `C-b ]` to paste the most recently copied buffer.
+  </Step>
+</Steps>
+
+## Basic configuration
+
+Create a configuration file at `~/.tmux.conf` to customize tmux:
+
+<CodeGroup>
+
+```bash ~/.tmux.conf
+# Change the prefix key to C-a (more ergonomic)
+set -g prefix C-a
+unbind C-b
+bind C-a send-prefix
+
+# Enable mouse support
+set -g mouse on
+
+# Start window numbering at 1 instead of 0
+set -g base-index 1
+
+# Use vi keys in copy mode
+setw -g mode-keys vi
+
+# Reload config file with prefix + r
+bind r source-file ~/.tmux.conf \; display "Config reloaded!"
+
+# Better colors
+set -g default-terminal "tmux-256color"
+
+# Status bar customization
+set -g status-style bg=black,fg=white
+set -g window-status-current-style underscore
+```
+
+```bash Example from source
+# From tmux source: example_tmux.conf
+
+# Some tweaks to the status line
+set -g status-right "%H:%M"
+set -g window-status-current-style "underscore"
+
+# Enable RGB colour if running in xterm(1)
+set-option -sa terminal-features ",xterm*:RGB"
+
+# Change the default $TERM to tmux-256color
+set -g default-terminal "tmux-256color"
+
+# No bells at all
+set -g bell-action none
+
+# Change the prefix key to C-a
+set -g prefix C-a
+unbind C-b
+bind C-a send-prefix
+
+# Turn the mouse on
+set -g mouse on
+```
+
+</CodeGroup>
+
+After creating or modifying the config file, reload it:
+
+```bash
+tmux source-file ~/.tmux.conf
+```
+
+Or from within tmux: `C-b :` then type `source-file ~/.tmux.conf`
+
+## Common key bindings reference
+
+<CardGroup cols={2}>
+  <Card title="Session">
+    - `C-b d` - Detach from session
+    - `C-b s` - List sessions
+    - `C-b $` - Rename session
+  </Card>
+
+  <Card title="Windows">
+    - `C-b c` - Create window
+    - `C-b ,` - Rename window
+    - `C-b n/p` - Next/previous window
+    - `C-b 0-9` - Select window by number
+    - `C-b w` - List windows
+  </Card>
+
+  <Card title="Panes">
+    - `C-b %` - Split vertically
+    - `C-b "` - Split horizontally
+    - `C-b o` - Next pane
+    - `C-b ;` - Last pane
+    - `C-b x` - Kill pane
+    - `C-b z` - Zoom pane
+  </Card>
+
+  <Card title="Other">
+    - `C-b [` - Enter copy mode
+    - `C-b ]` - Paste buffer
+    - `C-b ?` - List all key bindings
+    - `C-b :` - Command prompt
+  </Card>
+</CardGroup>
+
+## Command prompt
+
+Press `C-b :` to enter the command prompt, where you can type tmux commands directly:
+
+```bash
+# Examples of commands you can type at the prompt:
+set -g mouse on
+split-window -h
+resize-pane -D 10
+kill-session -t mysession
+```
+
+## Getting help
+
+- `C-b ?` - List all key bindings
+- `man tmux` - Read the comprehensive manual page
+- Visit the [tmux wiki](https://github.com/tmux/tmux/wiki) for more information
 
 ## Next steps
 
-Now that you have your docs running, explore these key features:
+You now know the tmux basics! Here are some areas to explore next:
 
-<CardGroup cols={2}>
+1. **Customize your configuration** - Explore more options in `~/.tmux.conf`
+2. **Learn advanced pane layouts** - Use preset layouts with `C-b M-1` through `C-b M-7`
+3. **Master copy mode** - Become proficient at navigating and copying text
+4. **Explore plugins** - Check out the [Tmux Plugin Manager](https://github.com/tmux-plugins/tpm)
 
-<Card title="Write Content" icon="pen-to-square" href="/essentials/markdown">
-  Learn MDX syntax and start writing your documentation.
-</Card>
-
-<Card title="Customize style" icon="palette" href="/essentials/settings">
-  Make your docs match your brand perfectly.
-</Card>
-
-<Card title="Add code examples" icon="square-code" href="/essentials/code">
-  Include syntax-highlighted code blocks.
-</Card>
-
-<Card title="API documentation" icon="code" href="/api-reference/introduction">
-  Auto-generate API docs from OpenAPI specs.
-</Card>
-
-</CardGroup>
-
-<Note>
-  **Need help?** See our [full documentation](https://mintlify.com/docs) or join our [community](https://mintlify.com/community).
-</Note>
+<Tip>
+The most important command to remember is `C-b ?` which shows all available key bindings. When in doubt, use this to discover commands!
+</Tip>

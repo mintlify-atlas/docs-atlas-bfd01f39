@@ -1,0 +1,437 @@
+---
+title: Format strings
+description: Complete reference for tmux format variables and modifiers
+---
+
+tmux uses format strings to provide dynamic content in status lines, prompts, and various commands. Format variables are enclosed in `#{` and `}`, for example `#{session_name}`.
+
+## Basic usage
+
+Format strings are used with the `-F` flag in many commands:
+
+```bash
+# Display current session name
+tmux display-message -p '#{session_name}'
+
+# List windows with custom format
+tmux list-windows -F '#{window_index}: #{window_name}'
+```
+
+## Variable types
+
+Format variables can reference:
+
+- Session information (e.g., `#{session_name}`)
+- Window information (e.g., `#{window_name}`)
+- Pane information (e.g., `#{pane_id}`)
+- Client information (e.g., `#{client_tty}`)
+- tmux options (use the option name directly)
+- Environment variables (use the variable name)
+
+## Aliases
+
+Some variables have shorter single-character aliases:
+
+| Alias | Variable | Description |
+|-------|----------|-------------|
+| `#S` | `session_name` | Name of session |
+| `#W` | `window_name` | Name of window |
+| `#T` | `pane_title` | Title of pane |
+| `#I` | `window_index` | Index of window |
+| `#P` | `pane_index` | Index of pane |
+| `#D` | `pane_id` | Unique pane ID |
+| `#H` | `host` | Hostname of local host |
+| `#h` | `host_short` | Hostname without domain |
+| `#F` | `window_flags` | Window flags |
+
+<Note>
+Use `##` for a literal `#`, `#,` for a literal comma, and `#}` for a literal `}`.
+</Note>
+
+## Conditionals
+
+Format conditionals use the `?` prefix:
+
+```bash
+# If session is attached, show "attached", else "not attached"
+#{?session_attached,attached,not attached}
+
+# Multiple conditions
+#{?session_format,format1,window_format,format2,format3}
+
+# Nested conditionals
+#{?pane_in_mode,#[fg=white#,bg=red],#[fg=red#,bg=white]}#W
+```
+
+<Warning>
+Inside conditionals, commas and closing braces must be escaped as `#,` and `#}` unless they're part of another `#{...}` replacement.
+</Warning>
+
+## Comparison operators
+
+String comparisons:
+
+```bash
+# Equality
+#{==:#{host},myhost}
+
+# Inequality  
+#{!=:#{session_name},default}
+
+# Greater than, less than
+#{>:#{window_index},5}
+#{<=:#{pane_index},10}
+```
+
+Logical operators:
+
+```bash
+# OR - true if any alternative is true
+#{||:#{pane_in_mode},#{alternate_on}}
+
+# AND - true if all alternatives are true  
+#{&&:#{pane_active},#{window_zoomed_flag}}
+
+# NOT - invert boolean value
+#{!:#{pane_in_mode}}
+
+# Double NOT - convert to canonical boolean (0 or 1)
+#{!!:non-empty string}
+```
+
+## Pattern matching
+
+### Glob patterns
+
+```bash
+# Match against glob pattern
+#{m:*foo*,#{host}}
+
+# Case-insensitive glob
+#{m/i:*foo*,#{host}}
+```
+
+### Regular expressions
+
+```bash
+# Match against regex (r flag)
+#{m/ri:^A,MYVAR}
+
+# Search pane content for pattern
+#{C/r:^Start}
+```
+
+## Numeric operations
+
+Use the `e` prefix for arithmetic:
+
+```bash
+# Addition
+#{e|+:5,3}
+
+# Subtraction  
+#{e|-:10,3}
+
+# Multiplication (with floating point)
+#{e|*|f|4:5.5,3}
+
+# Division
+#{e|/:20,4}
+
+# Modulus
+#{e|%:7,3}
+
+# Numeric comparison
+#{e|==:#{window_index},1}
+#{e|>:#{pane_width},80}
+```
+
+<Tip>
+The `%` operator must be escaped as `%%` in formats that are also expanded by `strftime(3)`, such as `status-left`.
+</Tip>
+
+## String operations
+
+### Length limits
+
+Limit string length with `=`:
+
+```bash
+# First 5 characters
+#{=5:pane_title}
+
+# Last 5 characters  
+#{=-5:pane_title}
+
+# With suffix if truncated
+#{=/5/...:pane_title}
+
+# With prefix if truncated
+#{=/5/.../...:pane_title}
+```
+
+### Padding
+
+Pad to minimum width:
+
+```bash
+# Pad left to width 10
+#{p10:pane_title}
+
+# Pad right to width 10
+#{p-10:pane_title}
+```
+
+### Length and width
+
+```bash
+# String length
+#{n:window_name}
+
+# Display width (accounts for multi-byte chars)
+#{w:window_name}
+```
+
+### Repetition
+
+Repeat a string:
+
+```bash
+# Repeat 'a' three times: "aaa"
+#{R:a,3}
+```
+
+### Substitution
+
+Replace patterns in strings:
+
+```bash
+# Substitute foo with bar
+#{s/foo/bar/:variable}
+
+# Case-insensitive substitution
+#{s/foo/bar/i:variable}
+
+# Using regex with capture groups  
+#{s/a(.)/\1x/i:abABab}
+
+# Use different delimiter to avoid escaping
+#{s|foo/|bar/|:variable}
+```
+
+## Character and color operations
+
+```bash
+# Convert ASCII code to character
+#{a:98}  # Results in 'b'
+
+# Convert color to hex RGB
+#{c:colour}
+```
+
+## Path operations
+
+```bash
+# Basename of path
+#{b:pane_current_path}
+
+# Directory name  
+#{d:pane_current_path}
+```
+
+## Quoting
+
+```bash
+# Shell quote (escape special chars)
+#{q:variable}
+
+# Escape hash characters
+#{q/h:variable}
+```
+
+## Expansion
+
+```bash
+# Expand format twice
+#{E:status-left}
+
+# Expand with strftime
+#{T:status-left}
+
+# Literal (don't expand)
+#{l:#{?pane_in_mode,yes,no}}
+```
+
+## Time formatting
+
+Convert time variables to strings:
+
+```bash
+# Default time format
+#{t:window_activity}
+
+# Shorter format for past times  
+#{t/p:window_activity}
+
+# Custom strftime format
+#{t/f/%%H#:%%M:window_activity}
+```
+
+<Note>
+When using custom time formats, `%` must be escaped as `%%` if the format is also passed through `strftime(3)` (e.g., in `status-left`).
+</Note>
+
+## Loops
+
+Iterate over sessions, windows, panes, or clients:
+
+```bash
+# Loop over windows
+#{W:#{window_name} }
+
+# With different format for current window
+#{W:#{window_name},#{E:window-status-current-format}}
+
+# Sort by name, reverse order
+#{W/nr:#{window_name}}
+```
+
+Loop prefixes:
+- `S:` - Sessions
+- `W:` - Windows  
+- `P:` - Panes
+- `L:` - Clients
+
+Sort modifiers:
+- `/i` - Sort by index
+- `/n` - Sort by name
+- `/t` - Sort by last activity time
+- `/r` - Reverse sort order
+
+## Existence checks
+
+```bash
+# Check if window exists
+#{N/w:windowname}
+
+# Check if session exists  
+#{N/s:sessionname}
+```
+
+## Shell command output
+
+Insert output from shell commands:
+
+```bash
+# Insert uptime
+#(uptime)
+
+# Insert with variables
+#(echo #{session_name})
+```
+
+<Warning>
+tmux doesn't wait for `#()` commands to finish. It uses the previous result or a placeholder if the command hasn't run before. Status lines update at most once per second.
+</Warning>
+
+## Multiple modifiers
+
+Chain multiple modifiers with semicolons:
+
+```bash
+# Expand strftime then limit to 10 characters
+#{T;=10:status-left}
+
+# Multiple operations
+#{t;=20;s/ /_/:window_activity}
+```
+
+## Common format variables
+
+### Session variables
+
+| Variable | Description |
+|----------|-------------|
+| `session_name` | Name of session |
+| `session_id` | Unique session ID |
+| `session_created` | Time session created |
+| `session_activity` | Time of session last activity |
+| `session_attached` | Number of clients attached |
+| `session_windows` | Number of windows in session |
+| `session_group` | Name of session group |
+| `session_stack` | Window indexes in recent order |
+
+### Window variables
+
+| Variable | Description |
+|----------|-------------|
+| `window_name` | Name of window |
+| `window_id` | Unique window ID |
+| `window_index` | Index of window |
+| `window_flags` | Window flags |
+| `window_active` | 1 if window active |
+| `window_layout` | Window layout description |
+| `window_panes` | Number of panes in window |
+| `window_zoomed_flag` | 1 if window is zoomed |
+
+### Pane variables
+
+| Variable | Description |
+|----------|-------------|
+| `pane_id` | Unique pane ID |
+| `pane_index` | Index of pane |
+| `pane_title` | Title of pane |
+| `pane_current_command` | Current command in pane |
+| `pane_current_path` | Current path in pane |
+| `pane_width` | Width of pane |
+| `pane_height` | Height of pane |
+| `pane_active` | 1 if active pane |
+| `pane_in_mode` | Number of modes pane is in |
+
+### Client variables
+
+| Variable | Description |
+|----------|-------------|
+| `client_name` | Name of client |
+| `client_tty` | Pseudo terminal of client |
+| `client_width` | Width of client |
+| `client_height` | Height of client |
+| `client_session` | Name of client's session |
+| `client_control_mode` | 1 if client is in control mode |
+
+### Cursor and mode variables
+
+| Variable | Description |
+|----------|-------------|
+| `cursor_x` | Cursor X position |
+| `cursor_y` | Cursor Y position |
+| `cursor_character` | Character at cursor |
+| `alternate_on` | 1 if pane is in alternate screen |
+| `pane_in_mode` | Number of modes pane is in |
+
+## Examples
+
+### Custom status line
+
+```bash
+set -g status-left "#[fg=green]#S #[fg=yellow]#I:#P "
+set -g status-right "#{?client_prefix,#[reverse]PREFIX#[noreverse] ,}#[fg=blue]%H:%M"
+```
+
+### Window list with conditional formatting
+
+```bash
+set -g window-status-format "#{?window_bell_flag,#[fg=red],}#I:#W#F"
+set -g window-status-current-format "#[fg=white,bold]#I:#W#F"
+```
+
+### Display session info
+
+```bash
+tmux display-message -p '#{session_name} has #{session_windows} windows and #{session_attached} clients'
+```
+
+## See also
+
+- [Styles](/advanced/styles) - Using styles in formats
+- [Scripting](/advanced/scripting) - Using formats in scripts

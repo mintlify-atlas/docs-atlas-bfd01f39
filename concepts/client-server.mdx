@@ -1,0 +1,537 @@
+---
+title: Client-server architecture
+description: Understanding how tmux's client-server model enables session persistence and multi-client access
+---
+
+Tmux uses a **client-server architecture** that separates the terminal interface (client) from session management (server). This design is fundamental to tmux's persistence and flexibility.
+
+## Architecture overview
+
+From the tmux manual:
+
+> In tmux, a session is displayed on screen by a client and all sessions are managed by a single server. The server and each client are separate processes which communicate through a socket in /tmp.
+
+This separation enables:
+- Sessions that persist independently of terminal connections
+- Multiple clients viewing the same session
+- Sessions that survive network disconnections
+- Clients that can detach and reattach freely
+
+```
+┌─────────────────────────────────────────┐
+│          tmux Server Process            │
+│  ┌────────────┐ ┌────────────┐          │
+│  │ Session 1  │ │ Session 2  │          │
+│  │ - Window 1 │ │ - Window 1 │          │
+│  │ - Window 2 │ │ - Window 2 │          │
+│  └────────────┘ └────────────┘          │
+│         ↕              ↕                 │
+│    Unix Socket (/tmp/tmux-UID/default)  │
+└─────────────────────────────────────────┘
+         ↕         ↕         ↕
+    ┌────────┐ ┌────────┐ ┌────────┐
+    │Client 1│ │Client 2│ │Client 3│
+    └────────┘ └────────┘ └────────┘
+```
+
+## The tmux server
+
+The server is the core component that manages all sessions. From `server.c:38-56`:
+
+```c
+/*
+ * Main server functions.
+ */
+
+struct clients clients;
+struct tmuxproc *server_proc;
+static int server_fd = -1;
+static uint64_t server_client_flags;
+static int server_exit;
+static struct event server_ev_accept;
+```
+
+### Server responsibilities
+
+The server:
+- Maintains all sessions, windows, and panes
+- Manages pseudo-terminals (PTYs) for each pane
+- Handles input/output between clients and sessions
+- Processes commands from clients
+- Coordinates multiple clients viewing the same session
+- Runs as a daemon process
+
+<Note>
+The tmux server starts automatically when you run the first tmux command and continues running until all sessions are closed or you explicitly kill it.
+</Note>
+
+### Server lifecycle
+
+From `server.c:174-260`, the server is started with:
+
+```c
+int
+server_start(struct tmuxproc *client, uint64_t flags, struct event_base *base,
+    int lockfd, char *lockfile)
+{
+    // Fork and daemonize unless CLIENT_NOFORK flag is set
+    if (~flags & CLIENT_NOFORK) {
+        if (proc_fork_and_daemon(&fd) != 0) {
+            sigprocmask(SIG_SETMASK, &oldset, NULL);
+            return (fd);
+        }
+    }
+    
+    // Initialize data structures
+    RB_INIT(&windows);
+    RB_INIT(&all_window_panes);
+    TAILQ_INIT(&clients);
+    RB_INIT(&sessions);
+    
+    // Create server socket
+    server_fd = server_create_socket(flags, &cause);
+    if (server_fd != -1)
+        server_update_socket();
+    
+    // Start event loop
+    proc_loop(server_proc, server_loop);
+}
+```
+
+The server:
+1. Forks into a background daemon
+2. Initializes global data structures for sessions, windows, panes, and clients
+3. Creates a Unix socket for client communication
+4. Enters an event loop to process client connections and I/O
+
+### Server socket
+
+From `server.c:105-154`, the server creates a Unix domain socket:
+
+```c
+int
+server_create_socket(uint64_t flags, char **cause)
+{
+    struct sockaddr_un sa;
+    
+    memset(&sa, 0, sizeof sa);
+    sa.sun_family = AF_UNIX;
+    size = strlcpy(sa.sun_path, socket_path, sizeof sa.sun_path);
+    
+    unlink(sa.sun_path);
+    fd = socket(AF_UNIX, SOCK_STREAM, 0);
+    
+    // Set permissions based on flags
+    if (flags & CLIENT_DEFAULTSOCKET)
+        mask = umask(S_IXUSR|S_IXGRP|S_IRWXO);
+    else
+        mask = umask(S_IXUSR|S_IRWXG|S_IRWXO);
+    
+    bind(fd, (struct sockaddr *)&sa, sizeof sa);
+    listen(fd, 128);
+    
+    return (fd);
+}
+```
+
+Socket locations:
+- Default: `/tmp/tmux-UID/default` (where UID is your user ID)
+- Custom: Can be specified with `-L socket-name` or `-S socket-path`
+- Multiple servers: Use different socket names to run independent tmux servers
+
+<Info>
+The socket directory `tmux-UID` is created with restricted permissions to prevent unauthorized access. Only the owner can read, write, or execute.
+</Info>
+
+### Server event loop
+
+From `server.c:263-306`, the server runs a continuous event loop:
+
+```c
+static int
+server_loop(void)
+{
+    struct client *c;
+    u_int items;
+    
+    current_time = time(NULL);
+    
+    // Process command queues for all clients
+    do {
+        items = cmdq_next(NULL);
+        TAILQ_FOREACH(c, &clients, entry) {
+            if (c->flags & CLIENT_IDENTIFIED)
+                items += cmdq_next(c);
+        }
+    } while (items != 0);
+    
+    server_client_loop();
+    
+    // Check exit conditions
+    if (!options_get_number(global_options, "exit-empty") && !server_exit)
+        return (0);
+    
+    if (!options_get_number(global_options, "exit-unattached")) {
+        if (!RB_EMPTY(&sessions))
+            return (0);
+    }
+    
+    // Exit if no attached clients and all sessions closed
+    TAILQ_FOREACH(c, &clients, entry) {
+        if (c->session != NULL)
+            return (0);
+    }
+    
+    return (1);  // Exit server
+}
+```
+
+The server continues running as long as:
+- There are active sessions (unless `exit-empty` is set)
+- There are attached clients (unless `exit-unattached` is set)
+- Jobs are still running
+
+## Tmux clients
+
+Clients are the interface between users and the tmux server. From `client.c:35-59`:
+
+```c
+static struct tmuxproc *client_proc;
+static struct tmuxpeer *client_peer;
+static uint64_t client_flags;
+static enum {
+    CLIENT_EXIT_NONE,
+    CLIENT_EXIT_DETACHED,
+    CLIENT_EXIT_DETACHED_HUP,
+    CLIENT_EXIT_LOST_TTY,
+    CLIENT_EXIT_TERMINATED,
+    CLIENT_EXIT_LOST_SERVER,
+    CLIENT_EXIT_EXITED,
+    CLIENT_EXIT_SERVER_EXITED,
+    CLIENT_EXIT_MESSAGE_PROVIDED
+} client_exitreason = CLIENT_EXIT_NONE;
+```
+
+### Client responsibilities
+
+Clients:
+- Capture keyboard input from the terminal
+- Display output from the attached session
+- Send commands to the server
+- Handle terminal resizing
+- Manage the status line display
+- Can operate in control mode for integration with other tools
+
+### Client connection
+
+From `client.c:103-181`, clients connect to the server:
+
+```c
+static int
+client_connect(struct event_base *base, const char *path, uint64_t flags)
+{
+    struct sockaddr_un sa;
+    
+    memset(&sa, 0, sizeof sa);
+    sa.sun_family = AF_UNIX;
+    strlcpy(sa.sun_path, path, sizeof sa.sun_path);
+    
+retry:
+    fd = socket(AF_UNIX, SOCK_STREAM, 0);
+    
+    if (connect(fd, (struct sockaddr *)&sa, sizeof sa) == -1) {
+        // If connection fails and we should start server
+        if (errno == ECONNREFUSED || errno == ENOENT) {
+            if (flags & CLIENT_STARTSERVER) {
+                // Acquire lock to prevent race conditions
+                xasprintf(&lockfile, "%s.lock", path);
+                lockfd = client_get_lock(lockfile);
+                
+                // Start the server
+                fd = server_start(client_proc, flags, base, lockfd, lockfile);
+            }
+        }
+    }
+    
+    return (fd);
+}
+```
+
+The connection process:
+1. Try to connect to the server socket
+2. If connection fails and `CLIENT_STARTSERVER` flag is set:
+   - Acquire a lock file to prevent multiple servers starting
+   - Fork and start a new server process
+   - Retry the connection
+3. Send identification information to the server
+4. Begin processing messages
+
+### Client identification
+
+From `client.c:448-495`, clients send identification to the server:
+
+```c
+static void
+client_send_identify(const char *ttynam, const char *termname, char **caps,
+    u_int ncaps, const char *cwd, int feat)
+{
+    // Send flags
+    proc_send(client_peer, MSG_IDENTIFY_LONGFLAGS, -1, &client_flags,
+        sizeof client_flags);
+    
+    // Send terminal information
+    proc_send(client_peer, MSG_IDENTIFY_TERM, -1, termname,
+        strlen(termname) + 1);
+    proc_send(client_peer, MSG_IDENTIFY_FEATURES, -1, &feat, sizeof feat);
+    proc_send(client_peer, MSG_IDENTIFY_TTYNAME, -1, ttynam,
+        strlen(ttynam) + 1);
+    proc_send(client_peer, MSG_IDENTIFY_CWD, -1, cwd, strlen(cwd) + 1);
+    
+    // Send terminal capabilities
+    for (i = 0; i < ncaps; i++) {
+        proc_send(client_peer, MSG_IDENTIFY_TERMINFO, -1,
+            caps[i], strlen(caps[i]) + 1);
+    }
+    
+    // Send file descriptors
+    proc_send(client_peer, MSG_IDENTIFY_STDIN, fd, NULL, 0);
+    proc_send(client_peer, MSG_IDENTIFY_STDOUT, fd, NULL, 0);
+    
+    // Send environment
+    for (ss = environ; *ss != NULL; ss++) {
+        proc_send(client_peer, MSG_IDENTIFY_ENVIRON, -1, *ss, sslen);
+    }
+    
+    proc_send(client_peer, MSG_IDENTIFY_DONE, -1, NULL, 0);
+}
+```
+
+Identification includes:
+- Terminal type and capabilities
+- TTY name
+- Current working directory
+- Environment variables
+- File descriptors for stdin/stdout
+- Client feature flags
+
+## Communication protocol
+
+Clients and server communicate using messages over the Unix socket. Common message types include:
+
+- `MSG_COMMAND` - Execute a tmux command
+- `MSG_SHELL` - Start a shell
+- `MSG_IDENTIFY_*` - Client identification messages
+- `MSG_READY` - Server ready for commands
+- `MSG_EXIT` - Exit client
+- `MSG_DETACH` - Detach client
+- `MSG_RESIZE` - Terminal resized
+- `MSG_EXITING` - Client is exiting
+
+## Multiple clients
+
+Multiple clients can attach to the same session simultaneously. From the man page:
+
+> Any number of tmux instances may connect to the same session, and any number of windows may be present in the same session.
+
+When multiple clients attach to the same session:
+- All clients see the same windows and panes
+- The session size adjusts to the smallest client's terminal
+- Each client can have independent:
+  - Active pane (with `active-pane` client flag)
+  - Cursor position
+  - Overlay displays
+
+<Accordion title="Size management with multiple clients">
+From `server.c:331-365`, the server manages socket permissions based on attached clients:
+
+```c
+void
+server_update_socket(void)
+{
+    struct session *s;
+    int n, mode;
+    
+    // Count attached sessions
+    n = 0;
+    RB_FOREACH(s, sessions, &sessions) {
+        if (s->attached != 0) {
+            n++;
+            break;
+        }
+    }
+    
+    // Update socket execute permissions
+    // When clients are attached, socket becomes executable
+    // This allows easy detection of active sessions
+    if (stat(socket_path, &sb) != 0)
+        return;
+    mode = sb.st_mode & ACCESSPERMS;
+    if (n != 0) {
+        if (mode & S_IRUSR)
+            mode |= S_IXUSR;
+    } else
+        mode &= ~(S_IXUSR|S_IXGRP|S_IXOTH);
+    chmod(socket_path, mode);
+}
+```
+
+This makes it easy to check if a server has active sessions:
+```bash
+[ -x "$TMUX_SOCKET" ] && echo "Server has active sessions"
+```
+</Accordion>
+
+## Client modes
+
+Clients can operate in different modes:
+
+### Normal mode
+Standard interactive terminal mode.
+
+### Control mode
+For programmatic control (used by tools like iTerm2 integration):
+
+```bash
+tmux -CC new-session
+```
+
+In control mode:
+- Client receives notifications about state changes
+- Output is formatted for machine parsing
+- Used for GUI integration
+
+### Detached mode
+
+Create sessions without attaching:
+
+```bash
+tmux new-session -d -s background-job
+```
+
+## Server management
+
+### Starting the server explicitly
+
+```bash
+# Start server without creating session
+tmux start-server
+```
+
+### Checking server status
+
+```bash
+# List server process
+ps aux | grep tmux
+
+# Check if server is running
+tmux info | grep socket
+```
+
+### Killing the server
+
+```bash
+# Kill server and all sessions
+tmux kill-server
+```
+
+<Note>
+Killing the server destroys all sessions. If you want to preserve sessions, detach clients instead of killing the server.
+</Note>
+
+## Multiple servers
+
+You can run multiple independent tmux servers using different socket names:
+
+```bash
+# Start with custom socket name
+tmux -L work new-session
+
+# Connect to specific server
+tmux -L work attach
+
+# Or use full socket path
+tmux -S /tmp/my-tmux-socket new-session
+```
+
+Use cases for multiple servers:
+- Separate work and personal sessions
+- Different users on the same system
+- Testing configuration changes
+- Isolating unstable experimental sessions
+
+## Benefits of the architecture
+
+The client-server model provides several key advantages:
+
+### Session persistence
+Sessions exist independently of client connections:
+```bash
+tmux new-session -s work
+# ... do work ...
+tmux detach  # Or network drops
+# Later, from anywhere:
+tmux attach -t work  # Everything is exactly as you left it
+```
+
+### Flexibility
+- Attach from multiple locations
+- Share sessions with other users (pair programming)
+- Resize terminal without affecting session
+- Switch between different views of the same session
+
+### Robustness
+- Client crashes don't affect sessions
+- Network interruptions don't kill your work
+- Terminal emulator bugs are isolated from tmux internals
+
+### Resource efficiency
+- Single server process manages all sessions
+- Shared memory for terminal state
+- Efficient I/O multiplexing
+
+## Troubleshooting
+
+### Server won't start
+
+```bash
+# Check socket permissions
+ls -la /tmp/tmux-$(id -u)/
+
+# Remove stale socket
+rm /tmp/tmux-$(id -u)/default
+
+# Or use SIGUSR1 to recreate socket
+kill -USR1 $(pgrep -f "tmux.*server")
+```
+
+### Client can't connect
+
+```bash
+# Verify socket path
+echo $TMUX
+
+# Check if server is running
+pgrep -fa tmux
+
+# Try explicit socket path
+tmux -S /tmp/tmux-$(id -u)/default attach
+```
+
+### Checking server messages
+
+```bash
+# View server messages
+tmux show-messages
+
+# Enable verbose logging
+tmux -v start-server
+# Check logs in current directory:
+# tmux-server-PID.log
+# tmux-client-PID.log
+```
+
+## Related concepts
+
+- **Sessions**: The persistent workspaces managed by the server
+- **Windows and Panes**: The terminal divisions within sessions
+- **Status Line**: Client-side display of server state

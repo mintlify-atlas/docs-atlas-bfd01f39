@@ -1,0 +1,768 @@
+---
+title: Option commands
+description: Commands for configuring tmux behavior with server, session, window, and pane options
+---
+
+## Overview
+
+tmux behavior is controlled through options at four different scopes:
+
+- **Server options**: Global settings affecting all sessions
+- **Session options**: Settings per session with global defaults
+- **Window options**: Settings per window with global defaults
+- **Pane options**: Settings per pane, inherited from window options
+
+## Option commands
+
+### set-option
+
+Set or modify configuration options.
+
+**Syntax:**
+```bash
+set-option [-aFgopqsuUw] [-t target-pane] option [value]
+```
+
+**Alias:** `set`
+
+<ParamField path="option" type="string">
+  Option name to set
+</ParamField>
+
+<ParamField path="value" type="string">
+  Option value (can be omitted for flag/choice options to toggle)
+</ParamField>
+
+<ParamField path="-g" type="flag">
+  Set global option (session or window scope)
+</ParamField>
+
+<ParamField path="-s" type="flag">
+  Set server option
+</ParamField>
+
+<ParamField path="-w" type="flag">
+  Set window option
+</ParamField>
+
+<ParamField path="-p" type="flag">
+  Set pane option
+</ParamField>
+
+<ParamField path="-a" type="flag">
+  Append to string or style option
+</ParamField>
+
+<ParamField path="-u" type="flag">
+  Unset option (inherit from global)
+</ParamField>
+
+<ParamField path="-U" type="flag">
+  Unset option and all panes in window
+</ParamField>
+
+<ParamField path="-F" type="flag">
+  Expand formats in option value
+</ParamField>
+
+<ParamField path="-o" type="flag">
+  Prevent setting if already set
+</ParamField>
+
+<ParamField path="-q" type="flag">
+  Suppress errors about unknown options
+</ParamField>
+
+**Examples:**
+
+```bash
+# Set server option
+tmux set-option -s escape-time 0
+
+# Set global session option
+tmux set-option -g status-style bg=blue
+
+# Set session option for current session
+tmux set-option status-interval 5
+
+# Set window option
+tmux set-option -w mode-keys vi
+
+# Set pane option
+tmux set-option -p window-style bg=black
+
+# Append to option
+tmux set-option -g status-left "foo"
+tmux set-option -ag status-left "bar"  # Result: "foobar"
+
+# Unset option (use global value)
+tmux set-option -u status-interval
+
+# Set with format expansion
+tmux set-option -F status-left "Session: #{session_name}"
+
+# Toggle flag option
+tmux set-option -w mouse  # Toggles on/off
+```
+
+### Option scope inference
+
+tmux automatically infers the scope from the option name:
+
+```bash
+# These are equivalent
+tmux set-option escape-time 0
+tmux set-option -s escape-time 0  # Server option
+
+tmux set-option status-interval 5
+tmux set-option -g status-interval 5  # Session option
+
+tmux set-option mode-keys vi
+tmux set-option -w mode-keys vi  # Window option
+```
+
+### show-options
+
+Display option values.
+
+**Syntax:**
+```bash
+show-options [-AgHpqsvw] [-t target-pane] [option]
+```
+
+**Alias:** `show`
+
+<ParamField path="option" type="string">
+  Specific option to show (omit to show all)
+</ParamField>
+
+<ParamField path="-g" type="flag">
+  Show global options
+</ParamField>
+
+<ParamField path="-s" type="flag">
+  Show server options
+</ParamField>
+
+<ParamField path="-w" type="flag">
+  Show window options
+</ParamField>
+
+<ParamField path="-p" type="flag">
+  Show pane options
+</ParamField>
+
+<ParamField path="-v" type="flag">
+  Show only the value, not the name
+</ParamField>
+
+<ParamField path="-q" type="flag">
+  Suppress errors if option is unset
+</ParamField>
+
+<ParamField path="-H" type="flag">
+  Include hooks (omitted by default)
+</ParamField>
+
+<ParamField path="-A" type="flag">
+  Include inherited options (marked with asterisk)
+</ParamField>
+
+**Examples:**
+
+```bash
+# Show all session options
+tmux show-options
+
+# Show global session options
+tmux show-options -g
+
+# Show server options
+tmux show-options -s
+
+# Show window options
+tmux show-options -w
+
+# Show specific option
+tmux show-options -g status-interval
+
+# Show only value
+tmux show-options -gv status-interval
+
+# Show with inherited options
+tmux show-options -A
+
+# Show pane options
+tmux show-options -p
+```
+
+**Output format:**
+
+```bash
+# Standard format
+option-name value
+
+# With -v flag
+value
+
+# Inherited options (with -A)
+*option-name value
+```
+
+## Option types
+
+### String options
+
+Accept arbitrary text values:
+
+```bash
+tmux set-option -g status-left "[#S] "
+tmux set-option -g default-shell "/bin/zsh"
+```
+
+### Number options
+
+Accept numeric values:
+
+```bash
+tmux set-option -g history-limit 10000
+tmux set-option -s escape-time 0
+```
+
+### Flag options
+
+Boolean on/off values:
+
+```bash
+# Set to on
+tmux set-option -g mouse on
+tmux set-option -g mouse 1
+tmux set-option -g mouse yes
+
+# Set to off
+tmux set-option -g mouse off
+tmux set-option -g mouse 0
+tmux set-option -g mouse no
+
+# Toggle
+tmux set-option -g mouse
+```
+
+### Choice options
+
+Accept one of several predefined values:
+
+```bash
+tmux set-option -g status-position top     # or bottom
+tmux set-option -g status-justify centre   # or left, right, absolute-centre
+tmux set-option -w clock-mode-style 12     # or 24
+```
+
+### Colour options
+
+Accept color specifications:
+
+```bash
+tmux set-option -g status-fg white
+tmux set-option -g status-bg blue
+tmux set-option -g pane-border-fg "#ff0000"
+tmux set-option -g pane-border-fg colour196
+```
+
+### Style options
+
+Accept comma-separated style attributes:
+
+```bash
+tmux set-option -g status-style "bg=blue,fg=white,bold"
+tmux set-option -g message-style "bg=yellow,fg=black"
+```
+
+### Array options
+
+Options that accept multiple indexed values:
+
+```bash
+# Set array element
+tmux set-option -s command-alias[0] 'split=split-window'
+tmux set-option -s command-alias[1] 'zoom=resize-pane -Z'
+
+# Show array
+tmux show-options -s command-alias
+```
+
+## User options
+
+Create custom options prefixed with `@`:
+
+```bash
+# Set user option
+tmux set-option -g @my-option "custom value"
+tmux set-option -w @window-custom "data"
+
+# Use in scripts
+tmux show-options -gv @my-option
+
+# Use in formats
+tmux set-option -g status-left "#{@my-option}"
+```
+
+<Note>
+User options can have any name as long as they start with `@`. They're useful for plugin configuration and custom scripts.
+</Note>
+
+## Commonly used options
+
+### Server options
+
+#### escape-time
+
+Time (ms) to wait after escape to determine if it's part of a function key:
+
+```bash
+tmux set-option -s escape-time 0  # No delay (recommended)
+```
+
+#### default-terminal
+
+Default `TERM` value for new windows:
+
+```bash
+tmux set-option -s default-terminal "screen-256color"
+tmux set-option -s default-terminal "tmux-256color"
+```
+
+#### buffer-limit
+
+Number of paste buffers to keep:
+
+```bash
+tmux set-option -s buffer-limit 50
+```
+
+#### focus-events
+
+Enable focus events (focus in/out):
+
+```bash
+tmux set-option -s focus-events on
+```
+
+### Session options
+
+#### status
+
+Show or hide status line:
+
+```bash
+tmux set-option -g status on
+tmux set-option -g status 2    # 2 rows
+tmux set-option -g status off
+```
+
+#### status-interval
+
+Update status line every N seconds:
+
+```bash
+tmux set-option -g status-interval 5
+```
+
+#### status-style
+
+Status line style:
+
+```bash
+tmux set-option -g status-style "bg=black,fg=white"
+```
+
+#### status-left / status-right
+
+Left and right status line content:
+
+```bash
+tmux set-option -g status-left "[#S] "
+tmux set-option -g status-right "%H:%M %d-%b-%y"
+tmux set-option -g status-left-length 20
+tmux set-option -g status-right-length 40
+```
+
+#### mouse
+
+Enable mouse support:
+
+```bash
+tmux set-option -g mouse on
+```
+
+#### prefix
+
+Prefix key:
+
+```bash
+tmux set-option -g prefix C-a
+tmux set-option -g prefix2 C-b
+```
+
+#### base-index
+
+Starting index for windows:
+
+```bash
+tmux set-option -g base-index 1
+```
+
+#### history-limit
+
+Maximum scrollback lines:
+
+```bash
+tmux set-option -g history-limit 10000
+```
+
+#### repeat-time
+
+Time (ms) for repeatable keys:
+
+```bash
+tmux set-option -g repeat-time 500
+```
+
+#### display-time
+
+Time (ms) to show messages:
+
+```bash
+tmux set-option -g display-time 2000
+```
+
+### Window options
+
+#### mode-keys
+
+Key bindings in copy mode:
+
+```bash
+tmux set-option -w mode-keys vi      # or emacs
+```
+
+#### monitor-activity
+
+Monitor for activity in windows:
+
+```bash
+tmux set-option -w monitor-activity on
+```
+
+#### automatic-rename
+
+Automatically rename windows:
+
+```bash
+tmux set-option -w automatic-rename on
+```
+
+#### window-status-format
+
+Format for inactive windows in status line:
+
+```bash
+tmux set-option -w window-status-format "#I:#W"
+```
+
+#### window-status-current-format
+
+Format for active window in status line:
+
+```bash
+tmux set-option -w window-status-current-format "#I:#W*"
+```
+
+#### clock-mode-style
+
+Clock display format:
+
+```bash
+tmux set-option -w clock-mode-style 12  # or 24
+```
+
+#### aggressive-resize
+
+Resize window to smallest viewing client:
+
+```bash
+tmux set-option -w aggressive-resize on
+```
+
+#### pane-base-index
+
+Starting index for panes:
+
+```bash
+tmux set-option -w pane-base-index 1
+```
+
+### Pane options
+
+#### window-style
+
+Style for inactive panes:
+
+```bash
+tmux set-option -p window-style "bg=colour236"
+```
+
+#### window-active-style
+
+Style for active pane:
+
+```bash
+tmux set-option -p window-active-style "bg=colour234"
+```
+
+## Configuration patterns
+
+### Basic configuration
+
+```bash
+# ~/.tmux.conf
+
+# Server options
+set-option -s escape-time 0
+set-option -s focus-events on
+set-option -s default-terminal "screen-256color"
+
+# Session options
+set-option -g mouse on
+set-option -g history-limit 10000
+set-option -g base-index 1
+set-option -g status-interval 5
+
+# Window options
+set-option -w mode-keys vi
+set-option -w pane-base-index 1
+set-option -w automatic-rename on
+```
+
+### Visual configuration
+
+```bash
+# Status bar
+set-option -g status-style "bg=colour234,fg=colour137"
+set-option -g status-left "#[fg=colour233,bg=colour245] #S "
+set-option -g status-right "#[fg=colour233,bg=colour245] %H:%M %d-%b-%y "
+
+# Window status
+set-option -w window-status-current-style "bg=colour238,fg=colour81,bold"
+set-option -w window-status-style "fg=colour138,bg=colour235"
+
+# Panes
+set-option -g pane-border-style "fg=colour238"
+set-option -g pane-active-border-style "fg=colour81"
+
+# Messages
+set-option -g message-style "bg=colour235,fg=colour166"
+```
+
+### Activity monitoring
+
+```bash
+# Monitor for activity
+set-option -w monitor-activity on
+set-option -g visual-activity on
+
+# Monitor for silence (30 seconds)
+set-option -w monitor-silence 30
+
+# Bell settings
+set-option -w monitor-bell on
+set-option -g visual-bell on
+```
+
+### Copy mode configuration
+
+```bash
+# Vi mode
+set-option -w mode-keys vi
+
+# Copy mode style
+set-option -w mode-style "bg=colour238,fg=colour196"
+
+# Selection colors
+set-option -w copy-mode-current-match-style "bg=colour226,fg=colour16"
+set-option -w copy-mode-match-style "bg=colour234,fg=colour166"
+```
+
+## Conditional options
+
+Set options based on conditions:
+
+```bash
+# Set options based on terminal
+if-shell '[ "$TERM" = "screen-256color" ]' {
+  set-option -s default-terminal "screen-256color"
+}
+
+# Set options based on tmux version
+if-shell '[ $(tmux -V | cut -d" " -f2 | tr -d "[:alpha:]") -ge 3.2 ]' {
+  set-option -s extended-keys on
+}
+
+# Platform-specific options
+if-shell 'uname | grep -q Darwin' {
+  set-option -g default-command "reattach-to-user-namespace -l $SHELL"
+}
+```
+
+## Inspecting options
+
+### View all options
+
+```bash
+# All server options
+tmux show-options -s
+
+# All global session options
+tmux show-options -g
+
+# All session options (including inherited)
+tmux show-options -A
+
+# All window options
+tmux show-options -w
+
+# All pane options
+tmux show-options -p
+```
+
+### Compare with defaults
+
+```bash
+# Show only changed options
+tmux show-options -g | grep -v "^\*"
+
+# Show specific option
+tmux show-options -gv status-interval
+```
+
+### Debug configuration
+
+```bash
+# Test configuration file
+tmux -f ~/.tmux.conf start-server
+
+# Show parsing errors
+tmux source-file ~/.tmux.conf
+
+# Verbose parsing
+tmux source-file -v ~/.tmux.conf
+```
+
+## Option inheritance
+
+Options inherit in this order:
+
+1. Pane-specific option
+2. Window-specific option (for pane options)
+3. Session-specific option
+4. Global option
+5. Built-in default
+
+```bash
+# Set global default
+set-option -g status-interval 15
+
+# Override for specific session
+set-option -t mysession status-interval 5
+
+# Unset to inherit global
+set-option -u -t mysession status-interval
+```
+
+## Common configuration examples
+
+### Minimal configuration
+
+```bash
+# Faster escape
+set-option -s escape-time 0
+
+# Mouse support
+set-option -g mouse on
+
+# Vi mode
+set-option -w mode-keys vi
+
+# Start numbering at 1
+set-option -g base-index 1
+set-option -w pane-base-index 1
+```
+
+### Power user configuration
+
+```bash
+# Performance
+set-option -s escape-time 0
+set-option -s focus-events on
+set-option -g history-limit 50000
+
+# Usability
+set-option -g mouse on
+set-option -g base-index 1
+set-option -w pane-base-index 1
+set-option -w automatic-rename on
+set-option -g renumber-windows on
+
+# Visual
+set-option -g status-interval 5
+set-option -g status-position top
+set-option -g status-justify centre
+
+# Terminal
+set-option -s default-terminal "screen-256color"
+set-option -sa terminal-overrides ',xterm-256color:RGB'
+```
+
+<Tip>
+Use `tmux show-options -g | grep -v "^\*"` to see which options you've customized from defaults.
+</Tip>
+
+## Troubleshooting
+
+### Option not taking effect
+
+```bash
+# Verify option is set
+tmux show-options -gv option-name
+
+# Check scope (server, session, window)
+tmux show-options -s option-name
+tmux show-options -g option-name
+tmux show-options -w option-name
+
+# Reload configuration
+tmux source-file ~/.tmux.conf
+```
+
+### Option conflicts
+
+```bash
+# Check for duplicate settings
+grep "option-name" ~/.tmux.conf
+
+# Check inheritance
+tmux show-options -A | grep option-name
+```
+
+### Reset to defaults
+
+```bash
+# Unset specific option
+tmux set-option -u option-name
+
+# Unset global option
+tmux set-option -gu option-name
+
+# Start fresh (kill server)
+tmux kill-server
+```

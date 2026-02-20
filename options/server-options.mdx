@@ -1,0 +1,316 @@
+---
+title: Server options
+description: Complete reference for tmux server options that control global server behavior
+---
+
+Server options control the behavior of the tmux server itself. These options affect all sessions and clients connected to the server. Set server options with `set-option -s` and view them with `show-options -s`.
+
+## Setting server options
+
+```bash
+# Set a server option
+tmux set-option -s escape-time 0
+
+# View server options
+tmux show-options -s
+
+# View a specific option
+tmux show-options -s escape-time
+```
+
+## Option reference
+
+<ParamField path="backspace" type="key" default="\177">
+  The key to send for backspace.
+  
+  ```bash
+  set-option -s backspace '^?'
+  ```
+</ParamField>
+
+<ParamField path="buffer-limit" type="number" default="50">
+  The maximum number of automatic buffers. When this is reached, the oldest buffer is deleted.
+  
+  <Note>
+  Minimum: 1, Maximum: INT_MAX
+  </Note>
+  
+  ```bash
+  set-option -s buffer-limit 100
+  ```
+</ParamField>
+
+<ParamField path="command-alias" type="array" default="split-pane=split-window,...">
+  Array of command aliases. Each entry is an alias and a command separated by '='.
+  
+  ```bash
+  set-option -s command-alias[0] zoom='resize-pane -Z'
+  set-option -s command-alias[1] split='split-window'
+  ```
+  
+  <Tip>
+  Aliases are expanded when a command is parsed rather than when it is executed, so binding an alias with `bind-key` will bind the expanded form.
+  </Tip>
+</ParamField>
+
+<ParamField path="codepoint-widths" type="array" default="">
+  Array of override widths for Unicode codepoints. Each entry is of the form `codepoint=width`, where codepoint may be a UTF-8 character or an identifier of the form `U+number`.
+  
+  ```bash
+  set-option -s codepoint-widths[0] "U+1F600=2"
+  ```
+</ParamField>
+
+<ParamField path="copy-command" type="string" default="">
+  Shell command run when text is copied. If empty, no command is run.
+  
+  ```bash
+  set-option -s copy-command "xclip -selection clipboard"
+  ```
+</ParamField>
+
+<ParamField path="default-client-command" type="command" default="new-session">
+  Default command to run when tmux is run without a command.
+  
+  ```bash
+  set-option -s default-client-command "attach-session"
+  ```
+</ParamField>
+
+<ParamField path="default-terminal" type="string" default="screen">
+  Default for the 'TERM' environment variable. For tmux to work correctly, this must be set to `screen`, `tmux` or a derivative of them.
+  
+  ```bash
+  set-option -s default-terminal "tmux-256color"
+  ```
+</ParamField>
+
+<ParamField path="editor" type="string" default="/usr/bin/vi">
+  Editor run to edit files.
+  
+  ```bash
+  set-option -s editor "/usr/bin/nvim"
+  ```
+</ParamField>
+
+<ParamField path="escape-time" type="number" default="10">
+  Time to wait before assuming a key is Escape (in milliseconds). Set to 0 to eliminate delay when pressing Escape.
+  
+  <Note>
+  Minimum: 0, Maximum: INT_MAX
+  </Note>
+  
+  ```bash
+  # Recommended for Vim users
+  set-option -s escape-time 0
+  ```
+</ParamField>
+
+<ParamField path="exit-empty" type="flag" default="on">
+  Whether the server should exit if there are no sessions.
+  
+  ```bash
+  set-option -s exit-empty off
+  ```
+</ParamField>
+
+<ParamField path="exit-unattached" type="flag" default="off">
+  Whether the server should exit if there are no attached clients.
+  
+  ```bash
+  set-option -s exit-unattached on
+  ```
+</ParamField>
+
+<ParamField path="extended-keys" type="choice" default="off">
+  Whether to request extended key sequences from terminals that support it.
+  
+  **Choices:** `off`, `on`, `always`
+  
+  - `off`: Feature is disabled, only standard keys are reported
+  - `on`: Program can request mode 1 or mode 2
+  - `always`: Mode 1 will be forced instead of standard mode
+  
+  ```bash
+  set-option -s extended-keys on
+  ```
+</ParamField>
+
+<ParamField path="extended-keys-format" type="choice" default="xterm">
+  The format of emitted extended key sequences.
+  
+  **Choices:** `csi-u`, `xterm`
+  
+  ```bash
+  set-option -s extended-keys-format csi-u
+  ```
+</ParamField>
+
+<ParamField path="focus-events" type="flag" default="off">
+  Whether to send focus events to applications. Attached clients should be detached and attached again after changing this option.
+  
+  ```bash
+  set-option -s focus-events on
+  ```
+</ParamField>
+
+<ParamField path="get-clipboard" type="choice" default="buffer">
+  When an application requests the clipboard, whether to ignore the request ('off'); respond with the newest buffer ('buffer'); request the clipboard from the most recently used terminal ('request'); or to request the clipboard, create a buffer, and send it to the application ('both').
+  
+  **Choices:** `off`, `buffer`, `request`, `both`
+  
+  ```bash
+  set-option -s get-clipboard both
+  ```
+</ParamField>
+
+<ParamField path="history-file" type="string" default="">
+  Location of the command prompt history file. Empty does not write a history file.
+  
+  ```bash
+  set-option -s history-file "~/.tmux_history"
+  ```
+</ParamField>
+
+<ParamField path="input-buffer-size" type="number" default="8192">
+  Number of bytes accepted in a single input before dropping. Maximum of bytes allowed to read in escape and control sequences.
+  
+  <Warning>
+  Minimum: 8192 (INPUT_BUF_DEFAULT_SIZE)
+  </Warning>
+  
+  ```bash
+  set-option -s input-buffer-size 16384
+  ```
+</ParamField>
+
+<ParamField path="message-limit" type="number" default="1000">
+  Maximum number of server messages to keep.
+  
+  <Note>
+  Minimum: 0, Maximum: INT_MAX
+  </Note>
+  
+  ```bash
+  set-option -s message-limit 2000
+  ```
+</ParamField>
+
+<ParamField path="prefix-timeout" type="number" default="0">
+  The timeout for the prefix key if no subsequent key is pressed (in milliseconds). Zero means disabled.
+  
+  <Note>
+  Minimum: 0, Maximum: INT_MAX
+  </Note>
+  
+  ```bash
+  set-option -s prefix-timeout 1000
+  ```
+</ParamField>
+
+<ParamField path="prompt-history-limit" type="number" default="100">
+  Maximum number of commands to keep in history.
+  
+  <Note>
+  Minimum: 0, Maximum: INT_MAX
+  </Note>
+  
+  ```bash
+  set-option -s prompt-history-limit 500
+  ```
+</ParamField>
+
+<ParamField path="set-clipboard" type="choice" default="external">
+  Whether to attempt to set the system clipboard ('on' or 'external') and whether to allow applications to create paste buffers with an escape sequence ('on' only).
+  
+  **Choices:** `off`, `external`, `on`
+  
+  - `off`: Neither accept clipboard escape sequence nor set clipboard
+  - `external`: Set terminal clipboard but ignore application attempts
+  - `on`: Both accept escape sequence and set clipboard
+  
+  ```bash
+  set-option -s set-clipboard on
+  ```
+</ParamField>
+
+<ParamField path="terminal-features" type="array" default="xterm*:clipboard:ccolour:cstyle:focus:title,...">
+  List of terminal features, used if they cannot be automatically detected. Each entry is a colon-separated string made up of a terminal type pattern followed by a list of terminal features.
+  
+  **Available features:**
+  - `256`: Supports 256 colours
+  - `clipboard`: Allows setting system clipboard
+  - `ccolour`: Allows setting cursor colour
+  - `cstyle`: Allows setting cursor style
+  - `extkeys`: Supports extended keys
+  - `focus`: Supports focus reporting
+  - `hyperlinks`: Supports OSC 8 hyperlinks
+  - `margins`: Supports DECSLRM margins
+  - `mouse`: Supports xterm mouse sequences
+  - `overline`: Supports overline SGR attribute
+  - `RGB`: Supports RGB colour
+  - `sixel`: Supports SIXEL graphics
+  - `title`: Supports xterm title setting
+  
+  ```bash
+  set-option -s terminal-features[0] "xterm*:RGB"
+  ```
+</ParamField>
+
+<ParamField path="terminal-overrides" type="array" default="linux*:AX@">
+  List of terminal capabilities overrides. Each entry is a colon-separated string made up of a terminal type pattern and a set of name=value entries.
+  
+  ```bash
+  set-option -s terminal-overrides[0] "rxvt*:clear=\\e[H\\e[2J"
+  ```
+</ParamField>
+
+<ParamField path="user-keys" type="array" default="">
+  User key assignments. Each sequence in the list is translated into a key: 'User0', 'User1' and so on.
+  
+  ```bash
+  set-option -s user-keys[0] "\\e[5;30012~"
+  bind User0 resize-pane -L 3
+  ```
+</ParamField>
+
+<ParamField path="variation-selector-always-wide" type="flag" default="on">
+  If the Unicode VS16 codepoint should always be treated as a wide character.
+  
+  ```bash
+  set-option -s variation-selector-always-wide off
+  ```
+</ParamField>
+
+## Common configurations
+
+<Accordion title="Fast escape time for Vim">
+  ```bash
+  set-option -s escape-time 0
+  ```
+  Eliminates the delay when pressing Escape in Vim.
+</Accordion>
+
+<Accordion title="Enable true color support">
+  ```bash
+  set-option -s default-terminal "tmux-256color"
+  set-option -sa terminal-overrides ",xterm-256color:RGB"
+  ```
+  Enables 24-bit true color support for modern terminals.
+</Accordion>
+
+<Accordion title="Enable focus events for Vim">
+  ```bash
+  set-option -s focus-events on
+  ```
+  Allows Vim to detect when the terminal gains or loses focus.
+</Accordion>
+
+<Accordion title="Increase buffer and history limits">
+  ```bash
+  set-option -s buffer-limit 100
+  set-option -s message-limit 2000
+  set-option -s prompt-history-limit 500
+  ```
+  Increases various buffer and history limits for better usability.
+</Accordion>

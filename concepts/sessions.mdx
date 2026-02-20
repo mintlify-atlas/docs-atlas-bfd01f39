@@ -1,0 +1,218 @@
+---
+title: Sessions
+description: Understanding tmux sessions and how they manage your work
+---
+
+A **session** is the fundamental building block of tmux. It's a single collection of pseudo terminals under the management of tmux, allowing you to organize and persist your terminal environments.
+
+## What is a session?
+
+When tmux is started, it creates a new session with a single window and displays it on screen. Each session:
+
+- Has one or more windows linked to it
+- Can be attached to by multiple tmux instances simultaneously
+- Persists even when you disconnect from it
+- Has a unique name and ID (prefixed with `$`)
+
+<Note>
+Sessions survive accidental disconnection (such as SSH timeouts) or intentional detaching (with `C-b d`). You can reattach later using `tmux attach`.
+</Note>
+
+## Session lifecycle
+
+Sessions are created when you:
+- Start tmux for the first time: `tmux` or `tmux new-session`
+- Explicitly create a new session: `tmux new -s session-name`
+
+Sessions are managed by the tmux server, which runs as a single process. According to `session.c:109-158`, when a session is created:
+
+```c
+struct session *
+session_create(const char *prefix, const char *name, const char *cwd,
+    struct environ *env, struct options *oo, struct termios *tio)
+{
+    struct session *s;
+    s = xcalloc(1, sizeof *s);
+    s->references = 1;
+    s->cwd = xstrdup(cwd);
+    // ... initialization continues
+}
+```
+
+Each session maintains:
+- A current working directory
+- Environment variables
+- Session-specific options
+- A reference count for lifecycle management
+- Creation and activity timestamps
+
+## Session identification
+
+Sessions can be identified by:
+
+1. **Session name** - A human-readable string (e.g., `mysession`)
+2. **Session ID** - A unique numeric ID prefixed with `$` (e.g., `$3`)
+
+<Info>
+Session IDs are assigned sequentially and never reused during the server's lifetime, making them reliable references even if sessions are renamed.
+</Info>
+
+## Working with sessions
+
+### Creating sessions
+
+```bash
+# Create a new session with default name
+tmux
+
+# Create a named session
+tmux new-session -s work
+
+# Create session in specific directory
+tmux new-session -s project -c /path/to/project
+```
+
+### Attaching and detaching
+
+```bash
+# Attach to most recent session
+tmux attach
+
+# Attach to specific session
+tmux attach -t work
+
+# Detach from current session
+C-b d  # (or tmux detach)
+```
+
+<Tip>
+Use `tmux attach -d` to detach other clients when you attach, ensuring only you're connected to the session.
+</Tip>
+
+### Listing sessions
+
+```bash
+# List all sessions
+tmux list-sessions
+tmux ls  # Short form
+
+# Example output:
+work: 3 windows (created Thu Jan 20 10:15:30 2024)
+dev: 1 windows (created Thu Jan 20 11:30:45 2024)
+```
+
+### Switching sessions
+
+```bash
+# Switch to another session (from within tmux)
+C-b s  # Interactive session selector
+C-b (  # Switch to previous session
+C-b )  # Switch to next session
+
+# Or use command
+tmux switch-client -t work
+```
+
+## Session persistence
+
+One of tmux's most powerful features is session persistence. According to the man page:
+
+> Each session is persistent and will survive accidental disconnection (such as ssh connection timeout) or intentional detaching.
+
+This means you can:
+- Start long-running processes in a session
+- Detach and close your terminal
+- SSH from a different machine
+- Reattach to find everything exactly as you left it
+
+## Session groups
+
+Tmux supports **session groups**, where multiple sessions share the same set of windows. From `session.c:545-560`:
+
+```c
+struct session_group *
+session_group_new(const char *name)
+{
+    struct session_group *sg;
+    sg = xcalloc(1, sizeof *sg);
+    sg->name = xstrdup(name);
+    TAILQ_INIT(&sg->sessions);
+    return (sg);
+}
+```
+
+Sessions in the same group:
+- Share all windows - new windows are linked to all sessions
+- Can have different current windows
+- Maintain independent session options
+- Can be killed individually without affecting other sessions in the group
+
+<Accordion title="Creating session groups">
+To create sessions in the same group:
+
+```bash
+# Create first session
+tmux new-session -s session1
+
+# Create second session in same group
+tmux new-session -t session1 -s session2
+
+# Now both sessions share the same windows
+```
+</Accordion>
+
+## Session management internals
+
+The session implementation tracks several key pieces of state:
+
+- **Current window** (`curw`) - The currently active window in the session
+- **Last window stack** - History of previously active windows for quick switching
+- **Activity time** - Updated whenever input is received, used for lock timers
+- **Attached count** - How many clients are currently attached
+
+From `session.c:266-292`, tmux updates activity time and manages lock timers:
+
+```c
+void
+session_update_activity(struct session *s, struct timeval *from)
+{
+    if (from == NULL)
+        gettimeofday(&s->activity_time, NULL);
+    else
+        memcpy(&s->activity_time, from, sizeof s->activity_time);
+    
+    // Set up lock timer based on lock-after-time option
+    if (s->attached != 0) {
+        timerclear(&tv);
+        tv.tv_sec = options_get_number(s->options, "lock-after-time");
+        if (tv.tv_sec != 0)
+            evtimer_add(&s->lock_timer, &tv);
+    }
+}
+```
+
+## Common patterns
+
+### Workflow-based sessions
+
+Organize sessions by workflow or project:
+
+```bash
+tmux new -s email    # Email and communication
+tmux new -s code     # Development work
+tmux new -s admin    # System administration
+```
+
+### Auto-restore sessions
+
+While tmux sessions persist while the server runs, you can use tools like `tmux-resurrect` or write scripts to automatically recreate session layouts after reboot.
+
+## Related commands
+
+- `new-session` (alias: `new`) - Create a new session
+- `attach-session` (alias: `attach`) - Attach to a session
+- `detach-client` (alias: `detach`) - Detach from current session
+- `list-sessions` (alias: `ls`) - List all sessions
+- `kill-session` - Destroy a session
+- `rename-session` (alias: `rename`) - Rename a session
+- `has-session` (alias: `has`) - Check if a session exists

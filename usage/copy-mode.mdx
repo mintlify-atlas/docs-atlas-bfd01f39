@@ -1,0 +1,411 @@
+---
+title: Copy mode
+description: Learn how to use tmux copy mode to navigate history, search text, and copy content
+---
+
+Copy mode allows you to navigate through the terminal history buffer, search for text, and copy content to paste later. It provides a scrollback buffer for viewing command output and terminal history.
+
+## Entering copy mode
+
+| Method | Description |
+|--------|-------------|
+| `Prefix [` | Enter copy mode |
+| `Prefix Page Up` | Enter copy mode and scroll one page up |
+
+<Tip>
+The default prefix is `C-b`, so press `C-b [` to enter copy mode.
+</Tip>
+
+## Key binding modes
+
+tmux supports two key binding modes for copy mode:
+
+- **emacs** (default): Emacs-style key bindings
+- **vi**: Vi/Vim-style key bindings
+
+Set your preferred mode:
+
+```bash
+# Use vi key bindings
+set -g mode-keys vi
+
+# Use emacs key bindings (default)
+set -g mode-keys emacs
+```
+
+## Navigation
+
+### Cursor movement
+
+<Tabs>
+  <Tab title="Vi mode">
+    | Key | Action |
+    |-----|--------|
+    | `h` | Move cursor left |
+    | `j` | Move cursor down |
+    | `k` | Move cursor up |
+    | `l` | Move cursor right |
+    | `w` | Move to next word |
+    | `b` | Move to previous word |
+    | `e` | Move to end of next word |
+    | `0` | Move to start of line |
+    | `$` | Move to end of line |
+    | `^` | Move back to indentation |
+  </Tab>
+  <Tab title="Emacs mode">
+    | Key | Action |
+    |-----|--------|
+    | `Left` | Move cursor left |
+    | `Down` | Move cursor down |
+    | `Up` | Move cursor up |
+    | `Right` | Move cursor right |
+    | `M-f` | Move to end of next word |
+    | `M-b` | Move to previous word |
+    | `C-a` | Move to start of line |
+    | `C-e` | Move to end of line |
+    | `M-m` | Move back to indentation |
+  </Tab>
+</Tabs>
+
+### Scrolling
+
+<Tabs>
+  <Tab title="Vi mode">
+    | Key | Action |
+    |-----|--------|
+    | `C-f` | Scroll forward one page |
+    | `C-b` | Scroll backward one page |
+    | `C-d` | Scroll forward half page |
+    | `C-u` | Scroll backward half page |
+    | `C-e` | Scroll down one line |
+    | `C-y` | Scroll up one line |
+    | `g` | Go to top of history |
+    | `G` | Go to bottom of history |
+  </Tab>
+  <Tab title="Emacs mode">
+    | Key | Action |
+    |-----|--------|
+    | `Page Down` | Scroll forward one page |
+    | `Page Up` | Scroll backward one page |
+    | `M-Down` | Scroll forward half page |
+    | `M-Up` | Scroll backward half page |
+    | `C-Down` | Scroll down one line |
+    | `C-Up` | Scroll up one line |
+    | `M-<` | Go to top of history |
+    | `M->` | Go to bottom of history |
+  </Tab>
+</Tabs>
+
+### Screen positioning
+
+<Tabs>
+  <Tab title="Vi mode">
+    | Key | Action |
+    |-----|--------|
+    | `H` | Move to top line of screen |
+    | `M` | Move to middle line of screen |
+    | `L` | Move to bottom line of screen |
+    | `z` | Scroll current line to middle |
+  </Tab>
+  <Tab title="Emacs mode">
+    | Key | Action |
+    |-----|--------|
+    | `M-R` | Move to top line of screen |
+    | `M-r` | Move to middle line of screen |
+    | `C-l` | Center cursor vertically |
+    | `M-l` | Center cursor horizontally |
+  </Tab>
+</Tabs>
+
+## Searching
+
+### Basic search
+
+<Tabs>
+  <Tab title="Vi mode">
+    | Key | Action |
+    |-----|--------|
+    | `/` | Search forward |
+    | `?` | Search backward |
+    | `n` | Repeat search forward |
+    | `N` | Repeat search backward |
+  </Tab>
+  <Tab title="Emacs mode">
+    | Key | Action |
+    |-----|--------|
+    | `C-s` | Search forward (incremental) |
+    | `C-r` | Search backward (incremental) |
+    | `n` | Repeat search forward |
+    | `N` | Repeat search backward |
+  </Tab>
+</Tabs>
+
+### Incremental search
+
+The emacs-style incremental search (`C-r` and `C-s`) provides real-time feedback:
+
+1. Press `C-r` (search backward) or `C-s` (search forward)
+2. Type your search term - results appear as you type
+3. Press `C-r` or `C-s` again to jump to the next match
+4. Press `Enter` to stay at current position
+5. Press `C-c` or `Escape` to cancel
+
+<Note>
+Searches use regular expressions by default. Use the `search-backward-text` and `search-forward-text` commands for plain text searches.
+</Note>
+
+## Selecting text
+
+### Starting selection
+
+<Tabs>
+  <Tab title="Vi mode">
+    | Key | Action |
+    |-----|--------|
+    | `Space` | Begin selection (character mode) |
+    | `V` | Begin selection (line mode) |
+    | `v` | Toggle rectangle selection mode |
+  </Tab>
+  <Tab title="Emacs mode">
+    | Key | Action |
+    |-----|--------|
+    | `C-Space` | Begin selection |
+    | `R` | Toggle rectangle selection mode |
+  </Tab>
+</Tabs>
+
+### Selection modes
+
+- **Character mode**: Select individual characters
+- **Line mode**: Select entire lines
+- **Rectangle mode**: Select rectangular blocks of text
+
+### Adjusting selection
+
+<Tabs>
+  <Tab title="Vi mode">
+    | Key | Action |
+    |-----|--------|
+    | `o` | Toggle which end of selection the cursor is at |
+    | `Escape` | Clear selection |
+  </Tab>
+  <Tab title="Emacs mode">
+    | Key | Action |
+    |-----|--------|
+    | `C-g` | Clear selection |
+    | `Escape` | Cancel copy mode |
+  </Tab>
+</Tabs>
+
+## Copying
+
+### Copy commands
+
+<Tabs>
+  <Tab title="Vi mode">
+    | Key | Action |
+    |-----|--------|
+    | `Enter` | Copy selection and exit copy mode |
+    | `A` | Append selection to buffer and exit |
+    | `D` | Copy to end of line and exit |
+  </Tab>
+  <Tab title="Emacs mode">
+    | Key | Action |
+    |-----|--------|
+    | `M-w` | Copy selection and exit copy mode |
+    | `C-w` | Copy selection and exit copy mode |
+    | `C-k` | Copy to end of line and exit |
+  </Tab>
+</Tabs>
+
+### Copy options
+
+The `-C` and `-P` flags control copy behavior:
+
+- `-C`: Suppress setting the terminal clipboard
+- `-P`: Suppress adding to paste buffer
+
+```bash
+# Copy without updating clipboard
+bind -T copy-mode-vi Enter send -X copy-selection-and-cancel -C
+
+# Copy without creating paste buffer
+bind -T copy-mode-vi y send -X copy-selection-and-cancel -P
+```
+
+## Paste buffer management
+
+### Pasting
+
+| Key | Action |
+|-----|--------|
+| `Prefix ]` | Paste the most recent buffer |
+| `Prefix =` | Choose buffer to paste interactively |
+
+### Buffer commands
+
+```bash
+# List all paste buffers
+tmux list-buffers
+
+# Show contents of buffer 0
+tmux show-buffer -b buffer0
+
+# Delete buffer 0
+tmux delete-buffer -b buffer0
+
+# Save buffer to file
+tmux save-buffer -b buffer0 ~/saved.txt
+
+# Load file into buffer
+tmux load-buffer ~/file.txt
+```
+
+## Jumping within lines
+
+<Tabs>
+  <Tab title="Vi mode">
+    | Key | Action |
+    |-----|--------|
+    | `f` + char | Jump forward to character |
+    | `F` + char | Jump backward to character |
+    | `t` + char | Jump forward to before character |
+    | `T` + char | Jump backward to after character |
+    | `;` | Repeat last jump |
+    | `,` | Repeat last jump in reverse |
+  </Tab>
+  <Tab title="Emacs mode">
+    | Key | Action |
+    |-----|--------|
+    | `f` + char | Jump forward to character |
+    | `F` + char | Jump backward to character |
+    | `t` + char | Jump forward to before character |
+    | `T` + char | Jump backward to after character |
+    | `;` | Repeat last jump |
+    | `,` | Repeat last jump in reverse |
+  </Tab>
+</Tabs>
+
+## Advanced features
+
+### Piping to external commands
+
+Copy selected text to external commands:
+
+```bash
+# Copy and pipe to xclip (Linux)
+bind -T copy-mode-vi y send -X copy-pipe-and-cancel "xclip -selection clipboard"
+
+# Copy and pipe to pbcopy (macOS)
+bind -T copy-mode-vi y send -X copy-pipe-and-cancel "pbcopy"
+
+# Copy and pipe to wl-copy (Wayland)
+bind -T copy-mode-vi y send -X copy-pipe-and-cancel "wl-copy"
+```
+
+### Marks
+
+Set marks to jump back to specific positions:
+
+<Tabs>
+  <Tab title="Vi mode">
+    | Key | Action |
+    |-----|--------|
+    | `X` | Set mark at current position |
+    | `M-x` | Jump to mark |
+  </Tab>
+  <Tab title="Emacs mode">
+    | Key | Action |
+    |-----|--------|
+    | `X` | Set mark at current position |
+    | `M-x` | Jump to mark |
+  </Tab>
+</Tabs>
+
+### Word and paragraph movement
+
+<Tabs>
+  <Tab title="Vi mode">
+    | Key | Action |
+    |-----|--------|
+    | `{` | Move to previous paragraph |
+    | `}` | Move to next paragraph |
+    | `W` | Move to next space-separated word |
+    | `B` | Move to previous space-separated word |
+    | `E` | Move to end of space-separated word |
+  </Tab>
+  <Tab title="Emacs mode">
+    | Key | Action |
+    |-----|--------|
+    | `M-{` | Move to previous paragraph |
+    | `M-}` | Move to next paragraph |
+  </Tab>
+</Tabs>
+
+### Position indicator
+
+<Tabs>
+  <Tab title="Vi mode">
+    | Key | Action |
+    |-----|--------|
+    | `P` | Toggle position indicator visibility |
+  </Tab>
+  <Tab title="Emacs mode">
+    | Key | Action |
+    |-----|--------|
+    | `P` | Toggle position indicator visibility |
+  </Tab>
+</Tabs>
+
+## Exiting copy mode
+
+<Tabs>
+  <Tab title="Vi mode">
+    | Key | Action |
+    |-----|--------|
+    | `q` | Exit copy mode |
+    | `Enter` | Copy selection and exit |
+  </Tab>
+  <Tab title="Emacs mode">
+    | Key | Action |
+    |-----|--------|
+    | `q` | Exit copy mode |
+    | `Escape` | Exit copy mode |
+  </Tab>
+</Tabs>
+
+<Warning>
+Scrolling to the bottom of the history buffer with `-e` flag will automatically exit copy mode.
+</Warning>
+
+## Configuration examples
+
+<Accordion title="Vi-style copy configuration">
+```bash
+# Use vi key bindings in copy mode
+set -g mode-keys vi
+
+# Vi-style selection and copy
+bind -T copy-mode-vi v send -X begin-selection
+bind -T copy-mode-vi y send -X copy-selection-and-cancel
+bind -T copy-mode-vi r send -X rectangle-toggle
+
+# Copy to system clipboard
+bind -T copy-mode-vi y send -X copy-pipe-and-cancel "xclip -selection clipboard"
+```
+</Accordion>
+
+<Accordion title="Enhanced copy mode bindings">
+```bash
+# Quick copy mode entry
+bind -n M-Up copy-mode -u
+
+# Easy selection
+bind -T copy-mode-vi v send -X begin-selection
+bind -T copy-mode-vi C-v send -X rectangle-toggle
+bind -T copy-mode-vi y send -X copy-selection-and-cancel
+
+# Mouse selection
+bind -T copy-mode-vi MouseDragEnd1Pane send -X copy-pipe-and-cancel "xclip -selection clipboard"
+```
+</Accordion>

@@ -1,0 +1,803 @@
+---
+title: Window management commands
+description: Commands for creating, organizing, and managing tmux windows
+---
+
+## Overview
+
+Windows are containers for panes within a session. Each window occupies the entire screen and can be split into multiple panes. Windows are numbered and can be navigated using index numbers or names.
+
+## Window creation commands
+
+### new-window
+
+Create a new window in the current session.
+
+**Syntax:**
+```bash
+new-window [-abdkPS] [-c start-directory] [-e environment] [-F format]
+           [-n window-name] [-t target-window] [shell-command]
+```
+
+**Alias:** `neww`
+
+<ParamField path="-n" type="string">
+  Name for the new window
+</ParamField>
+
+<ParamField path="-t" type="string">
+  Target position for the new window
+</ParamField>
+
+<ParamField path="-c" type="string">
+  Working directory for the new window
+</ParamField>
+
+<ParamField path="-d" type="flag">
+  Do not make the new window the current window
+</ParamField>
+
+<ParamField path="-a" type="flag">
+  Insert window at next index after target
+</ParamField>
+
+<ParamField path="-b" type="flag">
+  Insert window at index before target
+</ParamField>
+
+<ParamField path="-k" type="flag">
+  Destroy target window if it exists
+</ParamField>
+
+<ParamField path="-P" type="flag">
+  Print window information after creation
+</ParamField>
+
+<ParamField path="-S" type="flag">
+  If window with name exists, select it instead of creating
+</ParamField>
+
+<ParamField path="-F" type="string">
+  Format string for -P output (default: `#{session_name}:#{window_index}`)
+</ParamField>
+
+<ParamField path="-e" type="string">
+  Set environment variable (format: `VARIABLE=value`). Can be specified multiple times.
+</ParamField>
+
+**Examples:**
+
+```bash
+# Create window with name
+tmux new-window -n logs
+
+# Create window in specific directory
+tmux new-window -n project -c ~/code/myapp
+
+# Create window with command
+tmux new-window -n server "npm start"
+
+# Create detached window
+tmux new-window -d -n background
+
+# Create window at specific index
+tmux new-window -t :5 -n database
+
+# Create or select existing
+tmux new-window -S -n editor
+```
+
+<Note>
+By default, the new window becomes the current window unless the `-d` flag is used.
+</Note>
+
+## Window navigation commands
+
+### select-window
+
+Switch to a specific window.
+
+**Syntax:**
+```bash
+select-window [-lnpT] [-t target-window]
+```
+
+**Alias:** `selectw`
+
+<ParamField path="-t" type="string">
+  Target window to select
+</ParamField>
+
+<ParamField path="-l" type="flag">
+  Select last (previously selected) window
+</ParamField>
+
+<ParamField path="-n" type="flag">
+  Select next window
+</ParamField>
+
+<ParamField path="-p" type="flag">
+  Select previous window
+</ParamField>
+
+<ParamField path="-T" type="flag">
+  If target is already current, select last window instead
+</ParamField>
+
+**Examples:**
+
+```bash
+# Select by index
+tmux select-window -t :2
+
+# Select by name
+tmux select-window -t editor
+
+# Select last window
+tmux select-window -l
+
+# Select next window
+tmux select-window -n
+```
+
+### next-window
+
+Move to the next window in the session.
+
+**Syntax:**
+```bash
+next-window [-a] [-t target-session]
+```
+
+**Alias:** `next`
+
+<ParamField path="-a" type="flag">
+  Move to next window with an alert
+</ParamField>
+
+<ParamField path="-t" type="string">
+  Target session (defaults to current)
+</ParamField>
+
+**Examples:**
+
+```bash
+# Next window
+tmux next-window
+
+# Next window with alert
+tmux next-window -a
+```
+
+### previous-window
+
+Move to the previous window in the session.
+
+**Syntax:**
+```bash
+previous-window [-a] [-t target-session]
+```
+
+**Alias:** `prev`
+
+<ParamField path="-a" type="flag">
+  Move to previous window with an alert
+</ParamField>
+
+**Examples:**
+
+```bash
+# Previous window
+tmux previous-window
+
+# Previous window with alert
+tmux previous-window -a
+```
+
+### last-window
+
+Select the last (previously selected) window.
+
+**Syntax:**
+```bash
+last-window [-t target-session]
+```
+
+**Alias:** `last`
+
+**Examples:**
+
+```bash
+# Toggle between two windows
+tmux last-window
+```
+
+## Window inspection commands
+
+### list-windows
+
+List all windows in a session.
+
+**Syntax:**
+```bash
+list-windows [-ar] [-F format] [-f filter] [-O sort-order] [-t target-session]
+```
+
+**Alias:** `lsw`
+
+<ParamField path="-a" type="flag">
+  List windows from all sessions
+</ParamField>
+
+<ParamField path="-F" type="string">
+  Format string for each line
+</ParamField>
+
+<ParamField path="-f" type="string">
+  Filter expression
+</ParamField>
+
+<ParamField path="-O" type="string">
+  Sort order: `index`, `name`, `size`, `creation`, or `activity`
+</ParamField>
+
+<ParamField path="-r" type="flag">
+  Reverse sort order
+</ParamField>
+
+<ParamField path="-t" type="string">
+  Target session (defaults to current)
+</ParamField>
+
+**Examples:**
+
+```bash
+# List windows in current session
+tmux list-windows
+
+# List all windows on server
+tmux list-windows -a
+
+# Custom format
+tmux list-windows -F "#{window_index}: #{window_name} (#{window_panes} panes)"
+
+# Sort by activity
+tmux list-windows -O activity
+
+# Show only active windows
+tmux list-windows -f '#{window_active}'
+```
+
+### find-window
+
+Search for windows by content, name, or title.
+
+**Syntax:**
+```bash
+find-window [-iCNrTZ] [-t target-pane] match-string
+```
+
+**Alias:** `findw`
+
+<ParamField path="-C" type="flag">
+  Match only visible window contents
+</ParamField>
+
+<ParamField path="-N" type="flag">
+  Match only window name
+</ParamField>
+
+<ParamField path="-T" type="flag">
+  Match only window title
+</ParamField>
+
+<ParamField path="-i" type="flag">
+  Ignore case
+</ParamField>
+
+<ParamField path="-r" type="flag">
+  Use regular expression instead of glob pattern
+</ParamField>
+
+<ParamField path="-Z" type="flag">
+  Zoom the pane
+</ParamField>
+
+**Examples:**
+
+```bash
+# Find window by content
+tmux find-window "error"
+
+# Find by name only
+tmux find-window -N "server"
+
+# Case-insensitive search
+tmux find-window -i "production"
+
+# Regular expression
+tmux find-window -r "(error|warning)"
+```
+
+<Note>
+By default, `find-window` searches window names, titles, and visible content.
+</Note>
+
+## Window destruction commands
+
+### kill-window
+
+Destroy a window and remove it from all sessions.
+
+**Syntax:**
+```bash
+kill-window [-a] [-t target-window]
+```
+
+**Alias:** `killw`
+
+<ParamField path="-t" type="string">
+  Target window to kill
+</ParamField>
+
+<ParamField path="-a" type="flag">
+  Kill all windows except the specified one
+</ParamField>
+
+**Examples:**
+
+```bash
+# Kill current window
+tmux kill-window
+
+# Kill specific window
+tmux kill-window -t :3
+
+# Kill all except current
+tmux kill-window -a
+```
+
+<Warning>
+Killing a window destroys all panes in it and closes any programs running in those panes.
+</Warning>
+
+## Window organization commands
+
+### move-window
+
+Move or renumber a window.
+
+**Syntax:**
+```bash
+move-window [-abrdk] [-s src-window] [-t dst-window]
+```
+
+**Alias:** `movew`
+
+<ParamField path="-s" type="string">
+  Source window to move
+</ParamField>
+
+<ParamField path="-t" type="string">
+  Destination position
+</ParamField>
+
+<ParamField path="-a" type="flag">
+  Move to next index after destination
+</ParamField>
+
+<ParamField path="-b" type="flag">
+  Move to index before destination
+</ParamField>
+
+<ParamField path="-r" type="flag">
+  Renumber all windows in session sequentially
+</ParamField>
+
+<ParamField path="-d" type="flag">
+  Do not make moved window current
+</ParamField>
+
+<ParamField path="-k" type="flag">
+  Kill destination window if it exists
+</ParamField>
+
+**Examples:**
+
+```bash
+# Move window to index 5
+tmux move-window -s :2 -t :5
+
+# Renumber all windows
+tmux move-window -r
+
+# Move window to different session
+tmux move-window -s dev:2 -t prod:1
+```
+
+### swap-window
+
+Swap two windows.
+
+**Syntax:**
+```bash
+swap-window [-d] [-s src-window] [-t dst-window]
+```
+
+**Alias:** `swapw`
+
+<ParamField path="-s" type="string">
+  Source window
+</ParamField>
+
+<ParamField path="-t" type="string">
+  Destination window
+</ParamField>
+
+<ParamField path="-d" type="flag">
+  Do not change the active window
+</ParamField>
+
+**Examples:**
+
+```bash
+# Swap windows 1 and 2
+tmux swap-window -s :1 -t :2
+
+# Swap with marked pane's window
+tmux swap-window -t :3
+```
+
+### link-window
+
+Link a window into multiple sessions.
+
+**Syntax:**
+```bash
+link-window [-abdk] [-s src-window] [-t dst-window]
+```
+
+**Alias:** `linkw`
+
+<ParamField path="-s" type="string">
+  Source window to link
+</ParamField>
+
+<ParamField path="-t" type="string">
+  Destination position
+</ParamField>
+
+<ParamField path="-a" type="flag">
+  Insert at next index after destination
+</ParamField>
+
+<ParamField path="-b" type="flag">
+  Insert at index before destination
+</ParamField>
+
+<ParamField path="-d" type="flag">
+  Do not make linked window current
+</ParamField>
+
+<ParamField path="-k" type="flag">
+  Kill destination window if it exists
+</ParamField>
+
+**Examples:**
+
+```bash
+# Link window to another session
+tmux link-window -s dev:1 -t prod:5
+
+# Link without making current
+tmux link-window -d -s :2 -t other-session:
+```
+
+<Note>
+Linked windows appear in multiple sessions. Changes to a linked window are visible in all sessions that contain it.
+</Note>
+
+### unlink-window
+
+Unlink a window from the current session.
+
+**Syntax:**
+```bash
+unlink-window [-k] [-t target-window]
+```
+
+**Alias:** `unlinkw`
+
+<ParamField path="-t" type="string">
+  Target window to unlink
+</ParamField>
+
+<ParamField path="-k" type="flag">
+  If window is linked to only one session, destroy it
+</ParamField>
+
+**Examples:**
+
+```bash
+# Unlink window from current session
+tmux unlink-window -t :3
+
+# Unlink and destroy if last link
+tmux unlink-window -k -t :3
+```
+
+## Window configuration commands
+
+### rename-window
+
+Change the name of a window.
+
+**Syntax:**
+```bash
+rename-window [-t target-window] new-name
+```
+
+**Alias:** `renamew`
+
+<ParamField path="-t" type="string">
+  Target window to rename (defaults to current)
+</ParamField>
+
+**Examples:**
+
+```bash
+# Rename current window
+tmux rename-window server
+
+# Rename specific window
+tmux rename-window -t :2 database
+```
+
+### resize-window
+
+Resize a window to specific dimensions.
+
+**Syntax:**
+```bash
+resize-window [-aADLRU] [-t target-window] [-x width] [-y height] [adjustment]
+```
+
+**Alias:** `resizew`
+
+<ParamField path="-x" type="number">
+  Set width (absolute or percentage with %)
+</ParamField>
+
+<ParamField path="-y" type="number">
+  Set height (absolute or percentage with %)
+</ParamField>
+
+<ParamField path="-A" type="flag">
+  Set to size of largest session
+</ParamField>
+
+<ParamField path="-a" type="flag">
+  Set to size of smallest session
+</ParamField>
+
+<ParamField path="-D" type="flag">
+  Resize down by adjustment
+</ParamField>
+
+<ParamField path="-U" type="flag">
+  Resize up by adjustment
+</ParamField>
+
+<ParamField path="-L" type="flag">
+  Resize left by adjustment
+</ParamField>
+
+<ParamField path="-R" type="flag">
+  Resize right by adjustment
+</ParamField>
+
+**Examples:**
+
+```bash
+# Set specific size
+tmux resize-window -x 120 -y 40
+
+# Resize to largest client
+tmux resize-window -A
+
+# Increase height by 10 lines
+tmux resize-window -U 10
+```
+
+## Window respawn commands
+
+### respawn-window
+
+Reactivate a window where the command has exited.
+
+**Syntax:**
+```bash
+respawn-window [-k] [-c start-directory] [-e environment]
+               [-t target-window] [shell-command]
+```
+
+**Alias:** `respawnw`
+
+<ParamField path="-k" type="flag">
+  Kill existing command if still running
+</ParamField>
+
+<ParamField path="-c" type="string">
+  Working directory
+</ParamField>
+
+<ParamField path="-e" type="string">
+  Set environment variable
+</ParamField>
+
+<ParamField path="-t" type="string">
+  Target window
+</ParamField>
+
+**Examples:**
+
+```bash
+# Respawn with same command
+tmux respawn-window
+
+# Respawn with new command
+tmux respawn-window "npm start"
+
+# Force respawn
+tmux respawn-window -k
+```
+
+## Window monitoring commands
+
+### pipe-pane
+
+Pipe window output to a shell command or file.
+
+**Syntax:**
+```bash
+pipe-pane [-IOo] [-t target-pane] [shell-command]
+```
+
+**Alias:** `pipep`
+
+<ParamField path="-I" type="flag">
+  Connect shell command stdout to pane (input)
+</ParamField>
+
+<ParamField path="-O" type="flag">
+  Connect pane to shell command stdin (output)
+</ParamField>
+
+<ParamField path="-o" type="flag">
+  Only open new pipe if no previous pipe exists (toggle)
+</ParamField>
+
+**Examples:**
+
+```bash
+# Pipe output to file
+tmux pipe-pane -o 'cat >> ~/output.log'
+
+# Toggle pipe on/off
+tmux pipe-pane -o 'cat >> ~/logs/tmux-#I-#P.log'
+
+# Stop piping
+tmux pipe-pane
+```
+
+<Tip>
+Use format variables like `#I` (window index) and `#P` (pane index) in the shell command.
+</Tip>
+
+## Layout management
+
+### select-layout
+
+Choose a preset layout for window panes.
+
+**Syntax:**
+```bash
+select-layout [-Enop] [-t target-pane] [layout-name]
+```
+
+**Alias:** `selectl`
+
+<ParamField path="-E" type="flag">
+  Spread current pane and neighbors evenly
+</ParamField>
+
+<ParamField path="-n" type="flag">
+  Apply next layout
+</ParamField>
+
+<ParamField path="-p" type="flag">
+  Apply previous layout
+</ParamField>
+
+<ParamField path="-o" type="flag">
+  Undo last layout change
+</ParamField>
+
+**Available layouts:**
+- `even-horizontal` - Panes spread evenly left to right
+- `even-vertical` - Panes spread evenly top to bottom
+- `main-horizontal` - Large pane at top, others below
+- `main-horizontal-mirrored` - Large pane at bottom
+- `main-vertical` - Large pane at left, others right
+- `main-vertical-mirrored` - Large pane at right
+- `tiled` - Panes in grid
+
+**Examples:**
+
+```bash
+# Apply even-horizontal layout
+tmux select-layout even-horizontal
+
+# Cycle to next layout
+tmux select-layout -n
+
+# Apply main-vertical layout
+tmux select-layout main-vertical
+```
+
+### next-layout
+
+Move to the next preset layout.
+
+**Syntax:**
+```bash
+next-layout [-t target-window]
+```
+
+**Alias:** `nextl`
+
+### previous-layout
+
+Move to the previous preset layout.
+
+**Syntax:**
+```bash
+previous-layout [-t target-window]
+```
+
+**Alias:** `prevl`
+
+## Common workflows
+
+### Create multi-window environment
+
+```bash
+#!/bin/bash
+SESSION="dev"
+
+tmux new-session -d -s $SESSION -n editor
+tmux send-keys -t $SESSION:editor 'cd ~/project && vim' C-m
+
+tmux new-window -t $SESSION:2 -n server
+tmux send-keys -t $SESSION:server 'cd ~/project && npm start' C-m
+
+tmux new-window -t $SESSION:3 -n shell
+tmux send-keys -t $SESSION:shell 'cd ~/project' C-m
+
+tmux attach-session -t $SESSION:editor
+```
+
+### Window monitoring setup
+
+```bash
+# Create logging windows
+tmux new-window -n "api-logs"
+tmux send-keys "tail -f /var/log/api.log" C-m
+
+tmux new-window -n "app-logs"
+tmux send-keys "tail -f /var/log/app.log" C-m
+
+# Enable automatic monitoring
+tmux set-window-option -t api-logs monitor-activity on
+tmux set-window-option -t app-logs monitor-activity on
+```

@@ -1,0 +1,174 @@
+---
+title: Installation
+description: Install tmux on Linux, macOS, BSD, or build from source
+---
+
+## Dependencies
+
+Before installing tmux, you'll need the following dependencies:
+
+- **libevent 2.x** - Available from [github.com/libevent/libevent](https://github.com/libevent/libevent/releases/latest)
+- **ncurses** - Available from [invisible-mirror.net](https://invisible-mirror.net/archives/ncurses/)
+
+For building from source, you'll also need:
+- A C compiler (gcc or clang)
+- make
+- pkg-config
+- yacc or bison
+
+## Platform-specific installation
+
+<Tabs>
+  <Tab title="macOS">
+    The easiest way to install tmux on macOS is using Homebrew:
+
+    ```bash
+    brew install tmux
+    ```
+
+    Or using MacPorts:
+
+    ```bash
+    sudo port install tmux
+    ```
+  </Tab>
+  
+  <Tab title="Ubuntu/Debian">
+    Install tmux from the official repositories:
+
+    ```bash
+    sudo apt update
+    sudo apt install tmux
+    ```
+
+    <Note>
+    The version in the default repositories may be older. To get the latest version, consider building from source.
+    </Note>
+  </Tab>
+  
+  <Tab title="Fedora/RHEL">
+    Install using dnf:
+
+    ```bash
+    sudo dnf install tmux
+    ```
+
+    Or using yum on older systems:
+
+    ```bash
+    sudo yum install tmux
+    ```
+  </Tab>
+  
+  <Tab title="Arch Linux">
+    Install using pacman:
+
+    ```bash
+    sudo pacman -S tmux
+    ```
+  </Tab>
+  
+  <Tab title="FreeBSD">
+    Install using pkg:
+
+    ```bash
+    sudo pkg install tmux
+    ```
+
+    Or from ports:
+
+    ```bash
+    cd /usr/ports/sysutils/tmux
+    sudo make install clean
+    ```
+  </Tab>
+  
+  <Tab title="OpenBSD">
+    tmux is included in the base system on OpenBSD. If you need to install it:
+
+    ```bash
+    pkg_add tmux
+    ```
+  </Tab>
+</Tabs>
+
+## Building from source (release tarball)
+
+To build and install tmux from a release tarball:
+
+<Steps>
+  <Step title="Download the tarball">
+    Download the latest release from the [tmux GitHub releases page](https://github.com/tmux/tmux/releases).
+  </Step>
+  
+  <Step title="Extract and configure">
+    ```bash
+    tar -xzf tmux-*.tar.gz
+    cd tmux-*/
+    ./configure
+    ```
+
+    <Tip>
+    To enable utempter support for updating utmp(5), add the `--enable-utempter` flag to configure.
+    </Tip>
+  </Step>
+  
+  <Step title="Build and install">
+    ```bash
+    make
+    sudo make install
+    ```
+  </Step>
+</Steps>
+
+## Building from version control
+
+To get and build the latest development version from Git:
+
+<Warning>
+This requires additional build tools: autoconf, automake, and pkg-config.
+</Warning>
+
+```bash
+git clone https://github.com/tmux/tmux.git
+cd tmux
+sh autogen.sh
+./configure && make
+sudo make install
+```
+
+## Verifying the installation
+
+After installation, verify that tmux is working correctly:
+
+```bash
+tmux -V
+```
+
+This should display the tmux version number.
+
+## Configuration file location
+
+Once installed, tmux will look for configuration files in the following locations (in order):
+
+1. System-wide configuration: `/etc/tmux.conf` (if present)
+2. User configuration: `~/.tmux.conf`
+3. XDG configuration: `$XDG_CONFIG_HOME/tmux/tmux.conf`
+
+<Tip>
+You can specify an alternative configuration file with the `-f` flag:
+```bash
+tmux -f /path/to/config.conf
+```
+</Tip>
+
+## Next steps
+
+Now that tmux is installed, proceed to the [quick start guide](/quickstart) to learn the essential commands and start using tmux.
+
+## Additional resources
+
+- [tmux GitHub repository](https://github.com/tmux/tmux)
+- [tmux wiki](https://github.com/tmux/tmux/wiki)
+- [tmux FAQ](https://github.com/tmux/tmux/wiki/FAQ)
+- [Bash completion](https://github.com/scop/bash-completion/blob/main/completions/tmux)

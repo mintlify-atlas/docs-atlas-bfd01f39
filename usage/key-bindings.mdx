@@ -1,0 +1,264 @@
+---
+title: Key bindings
+description: Complete reference for tmux default key bindings and custom key binding configuration
+---
+
+tmux is controlled using a prefix key followed by a command key. The default prefix is `C-b` (Ctrl-b).
+
+## Default prefix key
+
+All key bindings require pressing the prefix key first. By default:
+
+- **Prefix**: `C-b` (Ctrl-b)
+- Press `C-b` followed immediately by a command key
+
+<Tip>
+You can send the literal `C-b` to the application by pressing `C-b C-b`.
+</Tip>
+
+## Session management
+
+| Key | Action |
+|-----|--------|
+| `$` | Rename the current session |
+| `(` | Switch to previous session |
+| `)` | Switch to next session |
+| `L` | Switch to the last session |
+| `s` | Select a session interactively |
+| `d` | Detach the current client |
+| `D` | Choose a client to detach |
+
+## Window management
+
+| Key | Action |
+|-----|--------|
+| `c` | Create a new window |
+| `,` | Rename the current window |
+| `&` | Kill the current window |
+| `w` | Choose a window interactively |
+| `f` | Search for text in open windows |
+| `'` | Prompt for a window index to select |
+| `.` | Prompt for an index to move the current window |
+
+### Window navigation
+
+| Key | Action |
+|-----|--------|
+| `0-9` | Select windows 0 to 9 |
+| `n` | Change to the next window |
+| `p` | Change to the previous window |
+| `l` | Move to the previously selected window |
+
+## Pane management
+
+### Creating and splitting panes
+
+| Key | Action |
+|-----|--------|
+| `"` | Split the current pane into two, top and bottom |
+| `%` | Split the current pane into two, left and right |
+| `!` | Break the current pane out of the window |
+
+### Pane navigation
+
+| Key | Action |
+|-----|--------|
+| `o` | Select the next pane in the current window |
+| `;` | Move to the previously active pane |
+| `Up` | Change to the pane above |
+| `Down` | Change to the pane below |
+| `Left` | Change to the pane to the left |
+| `Right` | Change to the pane to the right |
+| `q` | Briefly display pane indexes |
+
+### Pane operations
+
+| Key | Action |
+|-----|--------|
+| `x` | Kill the current pane |
+| `z` | Toggle zoom state of the current pane |
+| `{` | Swap the current pane with the previous pane |
+| `}` | Swap the current pane with the next pane |
+| `m` | Mark the current pane |
+| `M` | Clear the marked pane |
+
+### Pane resizing
+
+| Key | Action |
+|-----|--------|
+| `C-Up` | Resize the current pane up by 1 cell |
+| `C-Down` | Resize the current pane down by 1 cell |
+| `C-Left` | Resize the current pane left by 1 cell |
+| `C-Right` | Resize the current pane right by 1 cell |
+| `M-Up` | Resize the current pane up by 5 cells |
+| `M-Down` | Resize the current pane down by 5 cells |
+| `M-Left` | Resize the current pane left by 5 cells |
+| `M-Right` | Resize the current pane right by 5 cells |
+
+## Pane layouts
+
+| Key | Action |
+|-----|--------|
+| `Space` | Arrange the current window in the next preset layout |
+| `M-1` | Set the even-horizontal layout |
+| `M-2` | Set the even-vertical layout |
+| `M-3` | Set the main-horizontal layout |
+| `M-4` | Set the main-vertical layout |
+| `M-5` | Set the tiled layout |
+| `M-6` | Set the main-horizontal-mirrored layout |
+| `M-7` | Set the main-vertical-mirrored layout |
+
+### Layout operations
+
+| Key | Action |
+|-----|--------|
+| `C-o` | Rotate the panes in the current window forwards |
+| `M-o` | Rotate the panes in the current window backwards |
+
+## Copy mode and buffers
+
+| Key | Action |
+|-----|--------|
+| `[` | Enter copy mode to copy text or view history |
+| `]` | Paste the most recently copied buffer of text |
+| `#` | List all paste buffers |
+| `=` | Choose which buffer to paste interactively |
+| `-` | Delete the most recently copied buffer of text |
+| `Page Up` | Enter copy mode and scroll one page up |
+
+<Note>
+See the [Copy mode](/usage/copy-mode) documentation for detailed copy mode key bindings.
+</Note>
+
+## Other commands
+
+| Key | Action |
+|-----|--------|
+| `:` | Enter the tmux command prompt |
+| `?` | List all key bindings |
+| `i` | Display information about the current window |
+| `t` | Show a clock |
+| `~` | Show previous messages from tmux |
+| `C-z` | Suspend the tmux client |
+| `r` | Force redraw of the attached client |
+
+## Custom key bindings
+
+### Binding keys
+
+Create custom key bindings with the `bind-key` command (alias: `bind`):
+
+```bash
+# Bind 'r' to reload configuration
+bind r source-file ~/.tmux.conf \; display "Config reloaded!"
+
+# Bind 'h' to split horizontally
+bind h split-window -h
+
+# Bind 'v' to split vertically
+bind v split-window -v
+```
+
+### Repeatable bindings
+
+Use the `-r` flag to allow a key to repeat:
+
+```bash
+# Allow repeating resize commands
+bind -r C-Up resize-pane -U
+bind -r C-Down resize-pane -D
+bind -r C-Left resize-pane -L
+bind -r C-Right resize-pane -R
+```
+
+### Unbinding keys
+
+Remove key bindings with `unbind-key` (alias: `unbind`):
+
+```bash
+# Remove the default window kill binding
+unbind &
+
+# Unbind and rebind with confirmation
+unbind x
+bind x confirm-before -p "kill-pane #P? (y/n)" kill-pane
+```
+
+### Binding to different key tables
+
+Bind keys to specific key tables:
+
+```bash
+# Bind in root table (no prefix needed)
+bind -n C-Left select-pane -L
+bind -n C-Right select-pane -R
+
+# Bind in copy-mode table
+bind -T copy-mode-vi v send -X begin-selection
+bind -T copy-mode-vi y send -X copy-selection
+```
+
+<Warning>
+Using `-n` (root table) means keys work without the prefix. Be careful not to conflict with application key bindings.
+</Warning>
+
+## Changing the prefix key
+
+Many users prefer `C-a` as the prefix:
+
+```bash
+# Change prefix from C-b to C-a
+set -g prefix C-a
+unbind C-b
+bind C-a send-prefix
+```
+
+## Listing current bindings
+
+View all current key bindings:
+
+```bash
+# List all bindings
+tmux list-keys
+
+# List bindings in a specific table
+tmux list-keys -T copy-mode-vi
+
+# Inside tmux, press prefix followed by ?
+# C-b ?
+```
+
+## Key notation
+
+| Notation | Meaning |
+|----------|--------|
+| `C-` | Control key |
+| `M-` | Meta/Alt key |
+| `S-` | Shift key |
+| `C-M-` | Control + Meta |
+
+<Accordion title="Example: Vi-style navigation bindings">
+```bash
+# Vi-style pane navigation
+bind h select-pane -L
+bind j select-pane -D
+bind k select-pane -U
+bind l select-pane -R
+
+# Vi-style window navigation
+bind -r C-h select-window -t :-
+bind -r C-l select-window -t :+
+```
+</Accordion>
+
+<Accordion title="Example: Enhanced pane splitting">
+```bash
+# Split panes using | and -
+bind | split-window -h -c "#{pane_current_path}"
+bind - split-window -v -c "#{pane_current_path}"
+
+# Unbind default split keys if desired
+unbind '"'
+unbind %
+```
+</Accordion>

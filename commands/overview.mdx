@@ -1,0 +1,252 @@
+---
+title: Commands overview
+description: Complete reference for tmux command-line interface and interactive commands
+---
+
+## Command structure
+
+tmux supports a large number of commands which can be used to control its behaviour. Each command is named and can accept zero or more flags and arguments.
+
+### Command usage contexts
+
+Commands may be used in several ways:
+
+- **From the shell prompt**: Execute commands directly from your terminal
+  ```bash
+  tmux new-session -s mysession
+  tmux list-windows
+  ```
+
+- **From configuration files**: Place commands in `~/.tmux.conf`
+  ```bash
+  set-option -g status-style bg=cyan
+  bind-key C set-option -g status-style bg=cyan
+  ```
+
+- **Bound to keys**: Assign commands to key combinations
+  ```bash
+  bind-key R source-file ~/.tmux.conf
+  ```
+
+- **At the command prompt**: Press `C-b :` to enter command mode
+
+## Command categories
+
+tmux commands are organized into logical categories:
+
+### Session management
+
+Commands for creating, attaching, detaching, and managing sessions:
+
+- `new-session` - Create a new session
+- `attach-session` - Attach to an existing session
+- `detach-client` - Detach from current session
+- `kill-session` - Destroy a session
+- `list-sessions` - Show all sessions
+- `rename-session` - Change session name
+- `switch-client` - Switch to different session
+
+See [Session management commands](/commands/sessions) for complete details.
+
+### Window management
+
+Commands for creating and organizing windows:
+
+- `new-window` - Create a new window
+- `kill-window` - Destroy a window
+- `list-windows` - Show all windows
+- `select-window` - Switch to a window
+- `rename-window` - Change window name
+- `move-window` - Relocate a window
+- `swap-window` - Exchange two windows
+- `link-window` - Link window to multiple sessions
+
+See [Window management commands](/commands/windows) for complete details.
+
+### Pane management
+
+Commands for splitting and arranging panes:
+
+- `split-window` - Create a new pane
+- `kill-pane` - Destroy a pane
+- `list-panes` - Show all panes
+- `select-pane` - Switch to a pane
+- `resize-pane` - Change pane size
+- `swap-pane` - Exchange two panes
+- `break-pane` - Convert pane to window
+- `join-pane` - Merge pane into window
+
+See [Pane management commands](/commands/panes) for complete details.
+
+### Key bindings
+
+Commands for customizing keyboard shortcuts:
+
+- `bind-key` - Create key binding
+- `unbind-key` - Remove key binding
+- `list-keys` - Show all key bindings
+- `send-keys` - Send keystrokes to pane
+- `send-prefix` - Send prefix key to pane
+
+See [Key binding commands](/commands/key-bindings) for complete details.
+
+### Options
+
+Commands for configuring tmux behavior:
+
+- `set-option` - Set a configuration option
+- `show-options` - Display option values
+
+See [Option commands](/commands/options) for complete details.
+
+### Buffers
+
+Commands for managing copy/paste buffers:
+
+- `list-buffers` - Show all buffers
+- `set-buffer` - Create or update buffer
+- `show-buffer` - Display buffer contents
+- `load-buffer` - Load buffer from file
+- `save-buffer` - Save buffer to file
+- `paste-buffer` - Insert buffer contents
+- `delete-buffer` - Remove a buffer
+
+See [Buffer commands](/commands/buffers) for complete details.
+
+### Miscellaneous
+
+Other useful commands:
+
+- `source-file` - Load commands from file
+- `run-shell` - Execute shell command
+- `if-shell` - Conditional execution
+- `display-message` - Show a message
+- `clock-mode` - Display clock
+- `lock-server` - Lock all clients
+
+See [Miscellaneous commands](/commands/miscellaneous) for complete details.
+
+## Command syntax conventions
+
+### Flags and arguments
+
+- **Flags**: Optional parameters prefixed with `-` (e.g., `-d`, `-t`)
+- **Arguments**: Required or optional values following flags
+
+### Target specification
+
+Many commands accept target specifications:
+
+- **target-client**: Client identifier (e.g., `/dev/ttyp1`)
+- **target-session**: Session name or ID (e.g., `mysession`, `$1`)
+- **target-window**: Window identifier (e.g., `mysession:1`, `@0`)
+- **target-pane**: Pane identifier (e.g., `mysession:1.0`, `%5`)
+
+### Special tokens
+
+Windows and panes support special tokens:
+
+| Token | Shortcut | Meaning |
+|-------|----------|----------|
+| `{start}` | `^` | Lowest-numbered window |
+| `{end}` | `$` | Highest-numbered window |
+| `{last}` | `!` | Last (previously current) window/pane |
+| `{next}` | `+` | Next window/pane by number |
+| `{previous}` | `-` | Previous window/pane by number |
+| `{current}` | `@` | Current window/pane |
+| `{mouse}` | `=` | Location of mouse event |
+| `{marked}` | `~` | Marked pane |
+
+## Command parsing
+
+tmux distinguishes between command parsing and execution:
+
+### Parsing rules
+
+- Commands are terminated by newline or semicolon (`;`)
+- Multiple commands separated by `;` form a command sequence
+- Comments start with `#` and continue to end of line
+- Line continuation with backslash (`\`) at end of line
+
+### String quoting
+
+- **Single quotes** (`'`): Literal strings, no expansion
+- **Double quotes** (`"`): Allows variable expansion and escape sequences
+- **Braces** (`{}`): Multi-line command blocks
+
+### Command sequences
+
+Execute multiple commands together:
+
+```bash
+# Sequential execution (stop on error)
+tmux new-window \; split-window -d
+
+# Command block
+tmux bind-key C {
+  set-option -g status-style bg=red
+  display-message "Status changed"
+}
+```
+
+<Note>
+When commands are entered from the shell, they are parsed by the shell first, then by tmux. Pay attention to proper quoting and escaping.
+</Note>
+
+## Common patterns
+
+### Creating and configuring
+
+Create a new session with specific settings:
+
+```bash
+tmux new-session -s dev -n editor -c ~/projects
+```
+
+### Scripting workflows
+
+Automate window setup:
+
+```bash
+tmux new-session -d -s workspace
+tmux rename-window -t workspace:1 'editor'
+tmux new-window -t workspace:2 -n 'terminal'
+tmux split-window -t workspace:2 -h
+tmux attach-session -t workspace
+```
+
+### Using formats
+
+Many commands support format strings:
+
+```bash
+tmux list-sessions -F "#{session_name}: #{session_windows} windows"
+```
+
+## Error handling
+
+- Commands return exit code 0 on success, non-zero on failure
+- Use `-q` flag to suppress error messages (available on many commands)
+- Check command success in scripts: `tmux has-session -t mysession && echo "exists"`
+
+## Getting help
+
+View command syntax and options:
+
+```bash
+# List all commands
+tmux list-commands
+
+# Show command syntax
+tmux list-commands command-name
+
+# View all key bindings
+tmux list-keys
+
+# Show current options
+tmux show-options -g
+```
+
+<Tip>
+Use the command prompt (`C-b :`) to execute commands interactively. Press `Tab` for command completion.
+</Tip>

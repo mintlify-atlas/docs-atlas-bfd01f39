@@ -1,0 +1,826 @@
+---
+title: Pane management commands
+description: Commands for splitting windows, resizing panes, and managing pane layouts in tmux
+---
+
+## Overview
+
+Panes are subdivisions of windows. Each pane is an independent terminal running its own process. Windows can be split horizontally or vertically into multiple panes, which can be resized, moved, and rearranged.
+
+## Pane creation commands
+
+### split-window
+
+Split a window into two panes.
+
+**Syntax:**
+```bash
+split-window [-bdfhIvPZ] [-c start-directory] [-e environment] [-F format]
+             [-l size] [-t target-pane] [shell-command]
+```
+
+**Alias:** `splitw`
+
+<ParamField path="-h" type="flag">
+  Split horizontally (left/right)
+</ParamField>
+
+<ParamField path="-v" type="flag">
+  Split vertically (top/bottom) - default
+</ParamField>
+
+<ParamField path="-l" type="string">
+  Size of new pane (number or percentage with %)
+</ParamField>
+
+<ParamField path="-b" type="flag">
+  Create new pane to the left of or above target
+</ParamField>
+
+<ParamField path="-f" type="flag">
+  Create pane spanning full window width/height
+</ParamField>
+
+<ParamField path="-d" type="flag">
+  Do not make new pane active
+</ParamField>
+
+<ParamField path="-c" type="string">
+  Working directory for new pane
+</ParamField>
+
+<ParamField path="-P" type="flag">
+  Print pane information after creation
+</ParamField>
+
+<ParamField path="-Z" type="flag">
+  Zoom or keep zoomed if already zoomed
+</ParamField>
+
+<ParamField path="-I" type="flag">
+  Create empty pane and forward stdin to it
+</ParamField>
+
+<ParamField path="-F" type="string">
+  Format string for -P output
+</ParamField>
+
+<ParamField path="-e" type="string">
+  Set environment variable (format: `VARIABLE=value`)
+</ParamField>
+
+**Examples:**
+
+```bash
+# Split vertically (top/bottom)
+tmux split-window
+
+# Split horizontally (left/right)
+tmux split-window -h
+
+# Split with 30% size
+tmux split-window -v -l 30%
+
+# Split in specific directory
+tmux split-window -c ~/projects
+
+# Split and run command
+tmux split-window "htop"
+
+# Split above current pane
+tmux split-window -b
+
+# Full-width split
+tmux split-window -f
+
+# Create empty pane for piping
+make 2>&1 | tmux split-window -dI &
+```
+
+<Note>
+By default, the new pane becomes the active pane unless the `-d` flag is used.
+</Note>
+
+## Pane navigation commands
+
+### select-pane
+
+Make a pane the active pane in its window.
+
+**Syntax:**
+```bash
+select-pane [-DdeLlMmRUZ] [-T title] [-t target-pane]
+```
+
+**Alias:** `selectp`
+
+<ParamField path="-t" type="string">
+  Target pane to select
+</ParamField>
+
+<ParamField path="-L" type="flag">
+  Select pane to the left
+</ParamField>
+
+<ParamField path="-R" type="flag">
+  Select pane to the right
+</ParamField>
+
+<ParamField path="-U" type="flag">
+  Select pane above
+</ParamField>
+
+<ParamField path="-D" type="flag">
+  Select pane below
+</ParamField>
+
+<ParamField path="-l" type="flag">
+  Select last (previously active) pane
+</ParamField>
+
+<ParamField path="-m" type="flag">
+  Mark the pane
+</ParamField>
+
+<ParamField path="-M" type="flag">
+  Clear the marked pane
+</ParamField>
+
+<ParamField path="-e" type="flag">
+  Enable input to the pane
+</ParamField>
+
+<ParamField path="-d" type="flag">
+  Disable input to the pane
+</ParamField>
+
+<ParamField path="-Z" type="flag">
+  Keep window zoomed if it was zoomed
+</ParamField>
+
+<ParamField path="-T" type="string">
+  Set pane title
+</ParamField>
+
+**Examples:**
+
+```bash
+# Select pane to the right
+tmux select-pane -R
+
+# Select by target
+tmux select-pane -t :.+
+
+# Select last pane
+tmux select-pane -l
+
+# Mark pane
+tmux select-pane -m
+
+# Set pane title
+tmux select-pane -T "Database"
+
+# Disable input to pane
+tmux select-pane -d
+```
+
+### last-pane
+
+Select the last (previously active) pane.
+
+**Syntax:**
+```bash
+last-pane [-deZ] [-t target-window]
+```
+
+**Alias:** `lastp`
+
+<ParamField path="-Z" type="flag">
+  Keep window zoomed
+</ParamField>
+
+<ParamField path="-e" type="flag">
+  Enable input to the pane
+</ParamField>
+
+<ParamField path="-d" type="flag">
+  Disable input to the pane
+</ParamField>
+
+**Examples:**
+
+```bash
+# Toggle between two panes
+tmux last-pane
+```
+
+## Pane inspection commands
+
+### list-panes
+
+List all panes in the server, session, or window.
+
+**Syntax:**
+```bash
+list-panes [-ars] [-F format] [-f filter] [-O sort-order] [-t target]
+```
+
+**Alias:** `lsp`
+
+<ParamField path="-a" type="flag">
+  List all panes on the server
+</ParamField>
+
+<ParamField path="-s" type="flag">
+  List panes in target session
+</ParamField>
+
+<ParamField path="-t" type="string">
+  Target window (or session with -s, ignored with -a)
+</ParamField>
+
+<ParamField path="-F" type="string">
+  Format string for each line
+</ParamField>
+
+<ParamField path="-f" type="string">
+  Filter expression
+</ParamField>
+
+<ParamField path="-O" type="string">
+  Sort order: `name` (title), `index`, `size`, `creation`, or `activity`
+</ParamField>
+
+<ParamField path="-r" type="flag">
+  Reverse sort order
+</ParamField>
+
+**Examples:**
+
+```bash
+# List panes in current window
+tmux list-panes
+
+# List all panes in session
+tmux list-panes -s
+
+# List all panes on server
+tmux list-panes -a
+
+# Custom format
+tmux list-panes -F "#{pane_index}: #{pane_title} (#{pane_width}x#{pane_height})"
+
+# Sort by size
+tmux list-panes -O size
+
+# Show only active panes
+tmux list-panes -f '#{pane_active}'
+```
+
+### display-panes
+
+Display pane numbers for quick selection.
+
+**Syntax:**
+```bash
+display-panes [-bN] [-d duration] [-t target-client] [template]
+```
+
+**Alias:** `displayp`
+
+<ParamField path="-d" type="number">
+  Duration in milliseconds (0 = until key press)
+</ParamField>
+
+<ParamField path="-b" type="flag">
+  Do not block other commands
+</ParamField>
+
+<ParamField path="-N" type="flag">
+  Do not close on key press
+</ParamField>
+
+**Examples:**
+
+```bash
+# Show pane indicators
+tmux display-panes
+
+# Show for 5 seconds
+tmux display-panes -d 5000
+
+# Use custom template
+tmux display-panes "select-pane -t '%%'"
+```
+
+<Note>
+While indicators are shown, press a number key (0-9) to quickly select that pane.
+</Note>
+
+## Pane resizing commands
+
+### resize-pane
+
+Resize a pane in a specific direction or to absolute dimensions.
+
+**Syntax:**
+```bash
+resize-pane [-DLMRTUZ] [-t target-pane] [-x width] [-y height] [adjustment]
+```
+
+**Alias:** `resizep`
+
+<ParamField path="-L" type="flag">
+  Resize left by adjustment
+</ParamField>
+
+<ParamField path="-R" type="flag">
+  Resize right by adjustment
+</ParamField>
+
+<ParamField path="-U" type="flag">
+  Resize up by adjustment
+</ParamField>
+
+<ParamField path="-D" type="flag">
+  Resize down by adjustment
+</ParamField>
+
+<ParamField path="-x" type="string">
+  Set absolute width (number or percentage with %)
+</ParamField>
+
+<ParamField path="-y" type="string">
+  Set absolute height (number or percentage with %)
+</ParamField>
+
+<ParamField path="-Z" type="flag">
+  Toggle zoom (full window/normal)
+</ParamField>
+
+<ParamField path="-M" type="flag">
+  Begin mouse resizing (only valid if bound to mouse)
+</ParamField>
+
+<ParamField path="-T" type="flag">
+  Trim all lines below cursor and move from history
+</ParamField>
+
+**Examples:**
+
+```bash
+# Resize left by 5 columns
+tmux resize-pane -L 5
+
+# Resize up by 10 rows
+tmux resize-pane -U 10
+
+# Set absolute size
+tmux resize-pane -x 80 -y 24
+
+# Set 50% width
+tmux resize-pane -x 50%
+
+# Toggle zoom
+tmux resize-pane -Z
+```
+
+<Tip>
+The default adjustment is 1 cell if not specified. Use larger values for faster resizing.
+</Tip>
+
+## Pane arrangement commands
+
+### swap-pane
+
+Swap two panes.
+
+**Syntax:**
+```bash
+swap-pane [-dDUZ] [-s src-pane] [-t dst-pane]
+```
+
+**Alias:** `swapp`
+
+<ParamField path="-s" type="string">
+  Source pane
+</ParamField>
+
+<ParamField path="-t" type="string">
+  Destination pane
+</ParamField>
+
+<ParamField path="-U" type="flag">
+  Swap with previous pane (numerically)
+</ParamField>
+
+<ParamField path="-D" type="flag">
+  Swap with next pane (numerically)
+</ParamField>
+
+<ParamField path="-d" type="flag">
+  Do not change active pane
+</ParamField>
+
+<ParamField path="-Z" type="flag">
+  Keep window zoomed
+</ParamField>
+
+**Examples:**
+
+```bash
+# Swap current pane with next
+tmux swap-pane -D
+
+# Swap specific panes
+tmux swap-pane -s %1 -t %2
+
+# Swap with marked pane
+tmux swap-pane
+```
+
+### rotate-window
+
+Rotate pane positions within a window.
+
+**Syntax:**
+```bash
+rotate-window [-DUZ] [-t target-window]
+```
+
+**Alias:** `rotatew`
+
+<ParamField path="-U" type="flag">
+  Rotate upward (numerically lower)
+</ParamField>
+
+<ParamField path="-D" type="flag">
+  Rotate downward (numerically higher)
+</ParamField>
+
+<ParamField path="-Z" type="flag">
+  Keep window zoomed
+</ParamField>
+
+**Examples:**
+
+```bash
+# Rotate panes forward
+tmux rotate-window
+
+# Rotate panes backward
+tmux rotate-window -U
+```
+
+## Pane transformation commands
+
+### break-pane
+
+Break a pane into its own window.
+
+**Syntax:**
+```bash
+break-pane [-abdP] [-F format] [-n window-name] [-s src-pane] [-t dst-window]
+```
+
+**Alias:** `breakp`
+
+<ParamField path="-s" type="string">
+  Source pane to break off
+</ParamField>
+
+<ParamField path="-t" type="string">
+  Destination window position
+</ParamField>
+
+<ParamField path="-n" type="string">
+  Name for new window
+</ParamField>
+
+<ParamField path="-a" type="flag">
+  Move to next index after destination
+</ParamField>
+
+<ParamField path="-b" type="flag">
+  Move to index before destination
+</ParamField>
+
+<ParamField path="-d" type="flag">
+  Do not make new window current
+</ParamField>
+
+<ParamField path="-P" type="flag">
+  Print window information
+</ParamField>
+
+<ParamField path="-F" type="string">
+  Format string for -P output
+</ParamField>
+
+**Examples:**
+
+```bash
+# Break pane into new window
+tmux break-pane
+
+# Break with name
+tmux break-pane -n "New Window"
+
+# Break pane to specific position
+tmux break-pane -t :5
+```
+
+### join-pane
+
+Move a pane into another window.
+
+**Syntax:**
+```bash
+join-pane [-bdfhv] [-l size] [-s src-pane] [-t dst-pane]
+```
+
+**Alias:** `joinp`, `move-pane`, `movep`
+
+<ParamField path="-s" type="string">
+  Source pane to move
+</ParamField>
+
+<ParamField path="-t" type="string">
+  Destination pane (split this pane)
+</ParamField>
+
+<ParamField path="-h" type="flag">
+  Horizontal split
+</ParamField>
+
+<ParamField path="-v" type="flag">
+  Vertical split
+</ParamField>
+
+<ParamField path="-b" type="flag">
+  Join to left of or above destination
+</ParamField>
+
+<ParamField path="-f" type="flag">
+  Create full-width or full-height split
+</ParamField>
+
+<ParamField path="-d" type="flag">
+  Do not make joined pane active
+</ParamField>
+
+<ParamField path="-l" type="string">
+  Size of new pane
+</ParamField>
+
+**Examples:**
+
+```bash
+# Join pane to current window
+tmux join-pane -s :2.0
+
+# Join horizontally
+tmux join-pane -h -s :1.0 -t :2.0
+
+# Join marked pane
+tmux join-pane -h
+```
+
+<Note>
+Use `select-pane -m` to mark a pane, then `join-pane` will use the marked pane as the source if `-s` is omitted.
+</Note>
+
+## Pane destruction commands
+
+### kill-pane
+
+Destroy a pane.
+
+**Syntax:**
+```bash
+kill-pane [-a] [-t target-pane]
+```
+
+**Alias:** `killp`
+
+<ParamField path="-t" type="string">
+  Target pane to kill
+</ParamField>
+
+<ParamField path="-a" type="flag">
+  Kill all panes except the specified one
+</ParamField>
+
+**Examples:**
+
+```bash
+# Kill current pane
+tmux kill-pane
+
+# Kill specific pane
+tmux kill-pane -t %2
+
+# Kill all except current
+tmux kill-pane -a
+```
+
+<Warning>
+If no panes remain in the window after killing, the window is also destroyed.
+</Warning>
+
+## Pane respawn commands
+
+### respawn-pane
+
+Reactivate a pane where the command has exited.
+
+**Syntax:**
+```bash
+respawn-pane [-k] [-c start-directory] [-e environment]
+             [-t target-pane] [shell-command]
+```
+
+**Alias:** `respawnp`
+
+<ParamField path="-k" type="flag">
+  Kill existing command if still running
+</ParamField>
+
+<ParamField path="-c" type="string">
+  Working directory
+</ParamField>
+
+<ParamField path="-e" type="string">
+  Set environment variable
+</ParamField>
+
+<ParamField path="-t" type="string">
+  Target pane
+</ParamField>
+
+**Examples:**
+
+```bash
+# Respawn with same command
+tmux respawn-pane
+
+# Respawn with new command
+tmux respawn-pane "htop"
+
+# Force respawn
+tmux respawn-pane -k
+```
+
+## Pane content commands
+
+### capture-pane
+
+Capture the contents of a pane to a buffer.
+
+**Syntax:**
+```bash
+capture-pane [-aepPqCJMN] [-b buffer-name] [-E end-line]
+             [-S start-line] [-t target-pane]
+```
+
+**Alias:** `capturep`
+
+<ParamField path="-p" type="flag">
+  Output to stdout instead of buffer
+</ParamField>
+
+<ParamField path="-b" type="string">
+  Buffer name to store in
+</ParamField>
+
+<ParamField path="-S" type="number">
+  Start line (0 = first visible line, negative = history)
+</ParamField>
+
+<ParamField path="-E" type="number">
+  End line (- = end of visible pane)
+</ParamField>
+
+<ParamField path="-a" type="flag">
+  Use alternate screen
+</ParamField>
+
+<ParamField path="-e" type="flag">
+  Include escape sequences for attributes
+</ParamField>
+
+<ParamField path="-C" type="flag">
+  Escape non-printable characters as octal
+</ParamField>
+
+<ParamField path="-J" type="flag">
+  Preserve trailing spaces and join wrapped lines
+</ParamField>
+
+<ParamField path="-N" type="flag">
+  Preserve trailing spaces at line end
+</ParamField>
+
+<ParamField path="-P" type="flag">
+  Capture only incomplete escape sequences
+</ParamField>
+
+**Examples:**
+
+```bash
+# Capture visible content to buffer
+tmux capture-pane
+
+# Capture and print to stdout
+tmux capture-pane -p
+
+# Capture entire history
+tmux capture-pane -S - -E -
+
+# Capture to named buffer
+tmux capture-pane -b mybuffer
+
+# Capture with escape sequences
+tmux capture-pane -e -p > output.txt
+```
+
+## Special pane tokens
+
+Use these tokens to reference panes:
+
+| Token | Shortcut | Meaning |
+|-------|----------|----------|
+| `{last}` | `!` | Last (previously active) pane |
+| `{next}` | `+` | Next pane by number |
+| `{previous}` | `-` | Previous pane by number |
+| `{top}` | | Top pane |
+| `{bottom}` | | Bottom pane |
+| `{left}` | | Leftmost pane |
+| `{right}` | | Rightmost pane |
+| `{top-left}` | | Top-left pane |
+| `{top-right}` | | Top-right pane |
+| `{bottom-left}` | | Bottom-left pane |
+| `{bottom-right}` | | Bottom-right pane |
+| `{up-of}` | | Pane above active pane |
+| `{down-of}` | | Pane below active pane |
+| `{left-of}` | | Pane to left of active pane |
+| `{right-of}` | | Pane to right of active pane |
+| `{active}` | `@` | Active pane |
+| `{mouse}` | `=` | Pane where mouse event occurred |
+| `{marked}` | `~` | Marked pane |
+
+## Common workflows
+
+### Create development layout
+
+```bash
+#!/bin/bash
+tmux split-window -h -l 30%
+tmux select-pane -t 0
+tmux split-window -v
+tmux select-pane -t 0
+```
+
+Creates:
+```
+┌──────────────┬─────┐
+│              │     │
+│              │     │
+├──────────────┤     │
+│              │     │
+└──────────────┴─────┘
+```
+
+### Three-column layout
+
+```bash
+tmux split-window -h
+tmux split-window -h
+tmux select-layout even-horizontal
+```
+
+### Monitor multiple logs
+
+```bash
+tmux new-window -n logs
+tmux send-keys "tail -f /var/log/app.log" C-m
+tmux split-window -v
+tmux send-keys "tail -f /var/log/error.log" C-m
+tmux split-window -v
+tmux send-keys "tail -f /var/log/access.log" C-m
+tmux select-layout even-vertical
+```
+
+### Save pane output
+
+```bash
+# Capture last 1000 lines
+tmux capture-pane -S -1000 -p > output.log
+
+# Capture entire scrollback
+tmux capture-pane -S - -E - -p > full-output.log
+```
+
+<Tip>
+Use `C-b z` (or `resize-pane -Z`) to toggle zoom on a pane, making it temporarily fill the entire window.
+</Tip>

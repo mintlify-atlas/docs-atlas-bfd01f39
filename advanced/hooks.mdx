@@ -1,0 +1,419 @@
+---
+title: Hooks
+description: Trigger commands automatically on tmux events
+---
+
+tmux allows commands to run on various triggers called hooks. Most tmux commands have an "after" hook, and there are numerous hooks not associated with specific commands.
+
+## Hook basics
+
+Hooks are stored as array options and can be configured at the global, session, window, or pane level:
+
+```bash
+# Set a hook globally
+set-hook -g after-new-window "display 'New window created!'"
+
+# Set a hook for a specific session
+set-hook -t mysession after-split-window "select-layout tiled"
+```
+
+## Hook configuration
+
+Hooks can be managed with `set-hook` or `set-option`:
+
+```bash
+# These are equivalent
+set-hook -g pane-mode-changed[42] 'set -g status-left-style bg=red'
+set-option -g pane-mode-changed[42] 'set -g status-left-style bg=red'
+```
+
+<Note>
+Setting a hook without specifying an array index clears the hook and sets the first member of the array.
+</Note>
+
+## Hook array execution
+
+Hooks are array options where members execute in order:
+
+```bash
+# First hook to run
+set-hook -g after-new-window[0] "display 'First'"
+
+# Second hook to run  
+set-hook -ga after-new-window[1] "display 'Second'"
+
+# Third hook to run
+set-hook -ga after-new-window[2] "display 'Third'"
+```
+
+## After hooks
+
+After hooks run after a command completes (except when the command is run as part of a hook itself). They are named with an `after-` prefix:
+
+```bash
+# Run after every split-window command
+set-hook -g after-split-window "select-layout even-vertical"
+
+# Run after renaming a window
+set-hook -g after-rename-window "refresh-client -S"
+
+# Run after new session creation
+set-hook -g after-new-session "source-file ~/.tmux/session.conf"
+```
+
+## Common after hooks
+
+Most tmux commands have corresponding after hooks:
+
+- `after-attach-session`
+- `after-bind-key`
+- `after-capture-pane`
+- `after-copy-mode`
+- `after-display-message`
+- `after-kill-pane`
+- `after-kill-window`
+- `after-new-window`
+- `after-refresh-client`
+- `after-rename-session`
+- `after-rename-window`
+- `after-resize-pane`
+- `after-resize-window`
+- `after-select-pane`
+- `after-select-window`
+- `after-set-option`
+- `after-split-window`
+- `after-switch-client`
+
+## Event hooks
+
+These hooks trigger on specific tmux events:
+
+### Alert hooks
+
+```bash
+# Run when window has activity
+set-hook -g alert-activity "display 'Activity in window #{window_index}'"
+
+# Run when window has a bell
+set-hook -g alert-bell "refresh-client -S"
+
+# Run when window has been silent
+set-hook -g alert-silence "display 'Window #{window_index} silent'"
+```
+
+### Client hooks
+
+```bash
+# Run when client becomes active
+set-hook -g client-active "set -g status-style bg=green"
+
+# Run when client is attached
+set-hook -g client-attached "display 'Welcome'"
+
+# Run when client is detached  
+set-hook -g client-detached "run-shell 'echo detached >> ~/.tmux.log'"
+
+# Run when focus enters client
+set-hook -g client-focus-in "set -g status-style bg=blue"
+
+# Run when focus exits client
+set-hook -g client-focus-out "set -g status-style bg=black"
+
+# Run when client is resized
+set-hook -g client-resized "display 'Client size: #{client_width}x#{client_height}'"
+
+# Run when client's session changes  
+set-hook -g client-session-changed "refresh-client -S"
+```
+
+### Theme hooks
+
+```bash
+# Run when client switches to light theme
+set-hook -g client-light-theme 'set -g status-style bg=white,fg=black'
+
+# Run when client switches to dark theme
+set-hook -g client-dark-theme 'set -g status-style bg=black,fg=white'
+```
+
+### Pane hooks
+
+```bash
+# Run when program in pane exits (with remain-on-exit on)
+set-hook -g pane-died "display 'Pane #{pane_id} died'"
+
+# Run when program in pane exits
+set-hook -g pane-exited "display 'Exit status: #{pane_dead_status}'"
+
+# Run when focus enters pane
+set-hook -g pane-focus-in "set -g pane-border-style fg=green"
+
+# Run when focus exits pane  
+set-hook -g pane-focus-out "set -g pane-border-style fg=default"
+
+# Run when terminal clipboard is set
+set-hook -g pane-set-clipboard "display 'Clipboard set'"
+```
+
+### Session hooks
+
+```bash
+# Run when session is created
+set-hook -g session-created "display 'Session #{session_name} created'"
+
+# Run when session is closed
+set-hook -g session-closed "run-shell 'echo closed >> ~/.tmux.log'"
+
+# Run when session is renamed
+set-hook -g session-renamed "refresh-client -S"
+```
+
+### Window hooks
+
+```bash
+# Run when window layout changes
+set-hook -g window-layout-changed "refresh-client -S"
+
+# Run when window is linked to session
+set-hook -g window-linked "display 'Window linked'"
+
+# Run when window is renamed  
+set-hook -g window-renamed "refresh-client -S"
+
+# Run when window is resized
+set-hook -g window-resized "display 'Size: #{window_width}x#{window_height}'"
+
+# Run when window is unlinked from session
+set-hook -g window-unlinked "display 'Window unlinked'"
+```
+
+## Command error hook
+
+The `command-error` hook runs when any command fails:
+
+```bash
+set-hook -g command-error 'run-shell "echo Command failed >> ~/.tmux.errors.log"'
+```
+
+<Tip>
+This is useful for logging errors or debugging configuration issues.
+</Tip>
+
+## Control mode hooks
+
+All notifications from control mode (except `%exit`) are available as hooks:
+
+- `client-detached`
+- `client-session-changed`
+- `layout-change`
+- `output`
+- `pane-mode-changed`
+- `session-changed`
+- `session-renamed`
+- `session-window-changed`
+- `sessions-changed`
+- `unlinked-window-add`
+- `window-add`
+- `window-close`
+- `window-pane-changed`
+- `window-renamed`
+
+## Managing hooks
+
+### View hooks
+
+```bash
+# Show all hooks
+show-hooks -g
+
+# Show hooks for session
+show-hooks -t mysession
+
+# Show specific hook
+show-hooks -g alert-activity
+```
+
+### Unset hooks
+
+```bash
+# Unset a hook
+set-hook -gu after-new-window
+
+# Unset specific array member
+set-hook -gu after-new-window[0]
+```
+
+### Run hooks manually
+
+Trigger hooks immediately with `-R`:
+
+```bash
+# Manually trigger a hook
+set-hook -Rg after-new-window
+```
+
+## Hook scope
+
+Hooks follow the same scoping as options:
+
+```bash
+# Global hook (all sessions)
+set-hook -g after-new-window "command"
+
+# Session hook
+set-hook -t mysession after-new-window "command"  
+
+# Window hook
+set-hook -wt mysession:1 after-split-window "command"
+
+# Pane hook
+set-hook -pt mysession:1.0 pane-exited "command"
+```
+
+## Hook execution context
+
+Hooks execute with the context where they were triggered. Format variables provide information about the context:
+
+```bash
+set-hook -g after-split-window 'display "Split in session #{session_name} window #{window_index} pane #{pane_id}"'
+```
+
+Available hook context variables:
+- `#{hook}` - Name of running hook
+- `#{hook_client}` - Client where hook was run
+- `#{hook_session}` - Session ID where hook was run  
+- `#{hook_session_name}` - Session name where hook was run
+- `#{hook_window}` - Window ID where hook was run
+- `#{hook_window_name}` - Window name where hook was run
+- `#{hook_pane}` - Pane ID where hook was run
+
+## Practical examples
+
+### Auto-tiling layout
+
+Automatically tile panes after splitting:
+
+```bash
+set-hook -g after-split-window "select-layout tiled"
+```
+
+### Status line updates
+
+Update status line after key operations:
+
+```bash
+set-hook -g after-select-window "refresh-client -S"
+set-hook -g after-select-pane "refresh-client -S"  
+```
+
+### Session initialization
+
+Run commands when session is created:
+
+```bash
+set-hook -g after-new-session {
+    set -g status-interval 1
+    set -g status-style bg=green
+    display "Session initialized"
+}
+```
+
+### Pane logging
+
+Automatically start logging new panes:
+
+```bash
+set-hook -g after-split-window 'pipe-pane -o "cat >>~/tmux-#S-#I-#P.log"'
+```
+
+### Window renaming
+
+Rename windows based on running command:
+
+```bash
+set-hook -g after-select-pane {
+    if-shell '#{automatic-rename}' {
+        set automatic-rename-format '#{pane_current_command}'
+    }
+}
+```
+
+### Conditional hooks
+
+Use conditionals in hook commands:
+
+```bash
+set-hook -g pane-exited {
+    if-shell '#{!=:#{pane_dead_status},0}' {
+        display "Process exited with error: #{pane_dead_status}"
+    }
+}
+```
+
+### Multi-command hooks
+
+Execute multiple commands:
+
+```bash
+set-hook -g after-new-window {
+    select-layout even-horizontal
+    set synchronize-panes on
+    display "Panes synchronized"
+}
+```
+
+## Debugging hooks
+
+View hook execution:
+
+```bash
+# Enable verbose logging
+tmux -v
+
+# Display hook name when it runs
+set-hook -g after-new-window 'display "Hook: #{hook}"'
+```
+
+<Warning>
+A command's after hook is not run if the command is executed as part of a hook itself, preventing infinite loops.
+</Warning>
+
+## Best practices
+
+<Accordion title="Keep hooks simple">
+Use hooks for simple actions. For complex logic, call a shell script:
+
+```bash
+set-hook -g after-new-session "run-shell ~/.tmux/scripts/init-session.sh"
+```
+</Accordion>
+
+<Accordion title="Use specific hooks">
+Prefer specific hooks over general ones for better control:
+
+```bash
+# Good: specific hook
+set-hook -g after-split-window "select-layout tiled"
+
+# Less ideal: might trigger too often
+set-hook -g after-select-pane "select-layout tiled"
+```
+</Accordion>
+
+<Accordion title="Test hook commands">
+Test commands manually before setting them as hooks:
+
+```bash
+# Test the command first
+tmux select-layout tiled
+
+# Then set as hook
+set-hook -g after-split-window "select-layout tiled"
+```
+</Accordion>
+
+## See also
+
+- [Formats](/advanced/formats) - Using format strings in hooks
+- [Scripting](/advanced/scripting) - Complex automation with hooks
+- [Styles](/advanced/styles) - Changing appearance with hooks

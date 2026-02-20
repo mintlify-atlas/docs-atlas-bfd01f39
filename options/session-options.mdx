@@ -1,0 +1,548 @@
+---
+title: Session options
+description: Complete reference for tmux session options that control session-specific behavior
+---
+
+Session options control the behavior of individual tmux sessions. Each session has its own set of options, with unset options inheriting from the global session options. Set session options with `set-option -g` (global) or `set-option` (session-specific), and view them with `show-options`.
+
+## Setting session options
+
+```bash
+# Set a global session option
+tmux set-option -g status on
+
+# Set for current session only
+tmux set-option status off
+
+# View session options
+tmux show-options
+
+# View global session options
+tmux show-options -g
+```
+
+## Option reference
+
+<ParamField path="activity-action" type="choice" default="other">
+  Action to take on an activity alert.
+  
+  **Choices:** `any`, `none`, `current`, `other`
+  
+  - `any`: Activity in any window causes alert
+  - `none`: All activity ignored
+  - `current`: Activity only in windows other than current
+  - `other`: Activity in current window ignored
+  
+  ```bash
+  set-option -g activity-action any
+  ```
+</ParamField>
+
+<ParamField path="assume-paste-time" type="number" default="1">
+  Maximum time between input to assume it is pasting rather than typing (in milliseconds).
+  
+  <Note>
+  Minimum: 0, Maximum: INT_MAX. Zero disables paste detection.
+  </Note>
+  
+  ```bash
+  set-option -g assume-paste-time 10
+  ```
+</ParamField>
+
+<ParamField path="base-index" type="number" default="0">
+  Default index of the first window in each session.
+  
+  ```bash
+  # Start window numbering at 1
+  set-option -g base-index 1
+  ```
+</ParamField>
+
+<ParamField path="bell-action" type="choice" default="any">
+  Action to take on a bell alert.
+  
+  **Choices:** `any`, `none`, `current`, `other`
+  
+  ```bash
+  set-option -g bell-action none
+  ```
+</ParamField>
+
+<ParamField path="default-command" type="string" default="">
+  Default command to run in new panes. If empty, a shell is started.
+  
+  ```bash
+  set-option -g default-command "zsh"
+  ```
+</ParamField>
+
+<ParamField path="default-shell" type="string" default="/bin/sh">
+  Location of default shell.
+  
+  ```bash
+  set-option -g default-shell "/usr/bin/zsh"
+  ```
+</ParamField>
+
+<ParamField path="default-size" type="string" default="80x24">
+  Initial size of new sessions. Format is `widthxheight`.
+  
+  ```bash
+  set-option -g default-size "120x40"
+  ```
+</ParamField>
+
+<ParamField path="destroy-unattached" type="choice" default="off">
+  Whether to destroy sessions when they have no attached clients, or keep the last session whether in the group.
+  
+  **Choices:** `off`, `on`, `keep-last`, `keep-group`
+  
+  - `off`: Leave session orphaned
+  - `on`: Destroy after last client detaches
+  - `keep-last`: Destroy only if in a group with other sessions
+  - `keep-group`: Destroy unless it's the only session in its group
+  
+  ```bash
+  set-option -g destroy-unattached on
+  ```
+</ParamField>
+
+<ParamField path="detach-on-destroy" type="choice" default="on">
+  Whether to detach when a session is destroyed, or switch the client to another session if any exist.
+  
+  **Choices:** `off`, `on`, `no-detached`, `previous`, `next`
+  
+  - `on`: Detach when session destroyed
+  - `off`: Switch to most recently active session
+  - `no-detached`: Detach only if no detached sessions exist
+  - `previous`: Switch to previous session alphabetically
+  - `next`: Switch to next session alphabetically
+  
+  ```bash
+  set-option -g detach-on-destroy off
+  ```
+</ParamField>
+
+<ParamField path="display-panes-active-colour" type="colour" default="1">
+  Colour of the active pane for 'display-panes'.
+  
+  ```bash
+  set-option -g display-panes-active-colour red
+  ```
+</ParamField>
+
+<ParamField path="display-panes-colour" type="colour" default="4">
+  Colour of not active panes for 'display-panes'.
+  
+  ```bash
+  set-option -g display-panes-colour blue
+  ```
+</ParamField>
+
+<ParamField path="display-panes-time" type="number" default="1000">
+  Time for which 'display-panes' should show pane numbers (in milliseconds).
+  
+  <Note>
+  Minimum: 1, Maximum: INT_MAX
+  </Note>
+  
+  ```bash
+  set-option -g display-panes-time 2000
+  ```
+</ParamField>
+
+<ParamField path="display-time" type="number" default="750">
+  Time for which status line messages should appear (in milliseconds). If set to 0, messages are displayed until a key is pressed.
+  
+  ```bash
+  set-option -g display-time 2000
+  ```
+</ParamField>
+
+<ParamField path="focus-follows-mouse" type="flag" default="off">
+  Whether moving the mouse into a pane selects it.
+  
+  ```bash
+  set-option -g focus-follows-mouse on
+  ```
+</ParamField>
+
+<ParamField path="history-limit" type="number" default="2000">
+  Maximum number of lines to keep in the history for each pane. If changed, the new value applies only to new panes.
+  
+  <Note>
+  Minimum: 0, Maximum: INT_MAX
+  </Note>
+  
+  ```bash
+  set-option -g history-limit 10000
+  ```
+</ParamField>
+
+<ParamField path="initial-repeat-time" type="number" default="0">
+  Time to wait for a key binding to repeat the first time the key is pressed, if it is bound with the '-r' flag (in milliseconds). Subsequent presses use the 'repeat-time' option.
+  
+  <Note>
+  Minimum: 0, Maximum: 2000000
+  </Note>
+  
+  ```bash
+  set-option -g initial-repeat-time 100
+  ```
+</ParamField>
+
+<ParamField path="key-table" type="string" default="root">
+  Default key table. Key presses are first looked up in this table.
+  
+  ```bash
+  set-option -g key-table root
+  ```
+</ParamField>
+
+<ParamField path="lock-after-time" type="number" default="0">
+  Time after which a client is locked if not used (in seconds). Zero means no locking.
+  
+  ```bash
+  set-option -g lock-after-time 1800
+  ```
+</ParamField>
+
+<ParamField path="lock-command" type="string" default="lock -np">
+  Shell command to run to lock a client.
+  
+  ```bash
+  set-option -g lock-command "vlock"
+  ```
+</ParamField>
+
+<ParamField path="message-command-style" type="style" default="bg=black,fg=yellow">
+  Style of the command prompt when in command mode, if 'mode-keys' is set to 'vi'.
+  
+  ```bash
+  set-option -g message-command-style "bg=blue,fg=white"
+  ```
+</ParamField>
+
+<ParamField path="message-line" type="choice" default="0">
+  Position (line) of messages and the command prompt.
+  
+  **Choices:** `0`, `1`, `2`, `3`, `4`
+  
+  ```bash
+  set-option -g message-line 1
+  ```
+</ParamField>
+
+<ParamField path="message-style" type="style" default="bg=yellow,fg=black">
+  Style of messages and the command prompt.
+  
+  ```bash
+  set-option -g message-style "bg=green,fg=white,bold"
+  ```
+</ParamField>
+
+<ParamField path="mouse" type="flag" default="off">
+  Whether the mouse is recognised and mouse key bindings are executed. Applications inside panes can use the mouse even when 'off'.
+  
+  ```bash
+  set-option -g mouse on
+  ```
+</ParamField>
+
+<ParamField path="prefix" type="key" default="C-b">
+  The prefix key.
+  
+  ```bash
+  # Change prefix to C-a
+  set-option -g prefix C-a
+  ```
+</ParamField>
+
+<ParamField path="prefix2" type="key" default="None">
+  A second prefix key.
+  
+  ```bash
+  set-option -g prefix2 C-Space
+  ```
+</ParamField>
+
+<ParamField path="renumber-windows" type="flag" default="off">
+  Whether windows are automatically renumbered rather than leaving gaps.
+  
+  ```bash
+  set-option -g renumber-windows on
+  ```
+</ParamField>
+
+<ParamField path="repeat-time" type="number" default="500">
+  Time to wait for a key binding to repeat, if it is bound with the '-r' flag (in milliseconds).
+  
+  <Note>
+  Minimum: 0, Maximum: 2000000
+  </Note>
+  
+  ```bash
+  set-option -g repeat-time 1000
+  ```
+</ParamField>
+
+<ParamField path="set-titles" type="flag" default="off">
+  Whether to set the terminal title, if supported.
+  
+  ```bash
+  set-option -g set-titles on
+  ```
+</ParamField>
+
+<ParamField path="set-titles-string" type="string" default='#S:#I:#W - "#T" #{session_alerts}'>
+  Format of the terminal title to set.
+  
+  ```bash
+  set-option -g set-titles-string "#h - tmux: #S"
+  ```
+</ParamField>
+
+<ParamField path="silence-action" type="choice" default="other">
+  Action to take on a silence alert.
+  
+  **Choices:** `any`, `none`, `current`, `other`
+  
+  ```bash
+  set-option -g silence-action none
+  ```
+</ParamField>
+
+<ParamField path="status" type="choice" default="on">
+  Number of lines in the status line.
+  
+  **Choices:** `off`, `on`, `2`, `3`, `4`, `5`
+  
+  ```bash
+  # Two-line status
+  set-option -g status 2
+  ```
+</ParamField>
+
+<ParamField path="status-format" type="array" default="(complex format)">
+  Formats for the status lines. Each array member is the format for one status line. The default status line is made up of several components which may be configured individually with other options such as 'status-left'.
+  
+  ```bash
+  set-option -g status-format[0] "#[align=left]#{session_name}"
+  ```
+</ParamField>
+
+<ParamField path="status-interval" type="number" default="15">
+  Number of seconds between status line updates.
+  
+  <Note>
+  Minimum: 0, Maximum: INT_MAX. Zero disables updates.
+  </Note>
+  
+  ```bash
+  set-option -g status-interval 5
+  ```
+</ParamField>
+
+<ParamField path="status-justify" type="choice" default="left">
+  Position of the window list in the status line.
+  
+  **Choices:** `left`, `centre`, `right`, `absolute-centre`
+  
+  ```bash
+  set-option -g status-justify centre
+  ```
+</ParamField>
+
+<ParamField path="status-keys" type="choice" default="emacs">
+  Key set to use at the command prompt.
+  
+  **Choices:** `emacs`, `vi`
+  
+  ```bash
+  set-option -g status-keys vi
+  ```
+</ParamField>
+
+<ParamField path="status-left" type="string" default='[#{session_name}] '>
+  Contents of the left side of the status line.
+  
+  ```bash
+  set-option -g status-left "[#S] #[fg=yellow]#I:#P"
+  ```
+</ParamField>
+
+<ParamField path="status-left-length" type="number" default="10">
+  Maximum width of the left side of the status line.
+  
+  <Note>
+  Minimum: 0, Maximum: SHRT_MAX
+  </Note>
+  
+  ```bash
+  set-option -g status-left-length 20
+  ```
+</ParamField>
+
+<ParamField path="status-left-style" type="style" default="default">
+  Style of the left side of the status line.
+  
+  ```bash
+  set-option -g status-left-style "bg=green,fg=black,bold"
+  ```
+</ParamField>
+
+<ParamField path="status-position" type="choice" default="bottom">
+  Position of the status line.
+  
+  **Choices:** `top`, `bottom`
+  
+  ```bash
+  set-option -g status-position top
+  ```
+</ParamField>
+
+<ParamField path="status-right" type="string" default='"#{=21:pane_title}" %H:%M %d-%b-%y'>
+  Contents of the right side of the status line.
+  
+  ```bash
+  set-option -g status-right "#[fg=cyan]%Y-%m-%d %H:%M:%S"
+  ```
+</ParamField>
+
+<ParamField path="status-right-length" type="number" default="40">
+  Maximum width of the right side of the status line.
+  
+  ```bash
+  set-option -g status-right-length 60
+  ```
+</ParamField>
+
+<ParamField path="status-right-style" type="style" default="default">
+  Style of the right side of the status line.
+  
+  ```bash
+  set-option -g status-right-style "bg=cyan,fg=black"
+  ```
+</ParamField>
+
+<ParamField path="status-style" type="style" default="bg=green,fg=black">
+  Style of the status line.
+  
+  ```bash
+  set-option -g status-style "bg=black,fg=white"
+  ```
+</ParamField>
+
+<ParamField path="update-environment" type="array" default="DISPLAY SSH_AUTH_SOCK ...">
+  List of environment variables to update in the session environment when a client is attached.
+  
+  ```bash
+  set-option -g update-environment "DISPLAY SSH_ASKPASS SSH_AUTH_SOCK"
+  ```
+</ParamField>
+
+<ParamField path="visual-activity" type="choice" default="off">
+  How activity alerts should be shown: a message ('on'), a message and a bell ('both') or nothing ('off').
+  
+  **Choices:** `off`, `on`, `both`
+  
+  ```bash
+  set-option -g visual-activity on
+  ```
+</ParamField>
+
+<ParamField path="visual-bell" type="choice" default="off">
+  How bell alerts should be shown: a message ('on'), a message and a bell ('both') or nothing ('off').
+  
+  **Choices:** `off`, `on`, `both`
+  
+  ```bash
+  set-option -g visual-bell on
+  ```
+</ParamField>
+
+<ParamField path="visual-silence" type="choice" default="off">
+  How silence alerts should be shown: a message ('on'), a message and a bell ('both') or nothing ('off').
+  
+  **Choices:** `off`, `on`, `both`
+  
+  ```bash
+  set-option -g visual-silence on
+  ```
+</ParamField>
+
+<ParamField path="word-separators" type="string" default='!"#$%&apos;()*+,-./:;<=>?@[\]^`{|}~'>
+  Characters considered to separate words.
+  
+  ```bash
+  set-option -g word-separators " -_@"
+  ```
+</ParamField>
+
+## Common configurations
+
+<Accordion title="Basic usability improvements">
+  ```bash
+  # Start window numbering at 1
+  set-option -g base-index 1
+  
+  # Renumber windows when one is closed
+  set-option -g renumber-windows on
+  
+  # Increase scrollback buffer
+  set-option -g history-limit 50000
+  
+  # Enable mouse support
+  set-option -g mouse on
+  ```
+</Accordion>
+
+<Accordion title="Change prefix to C-a">
+  ```bash
+  # Unbind default prefix
+  unbind C-b
+  
+  # Set new prefix
+  set-option -g prefix C-a
+  
+  # Allow C-a to be sent to applications
+  bind C-a send-prefix
+  ```
+</Accordion>
+
+<Accordion title="Customize status bar">
+  ```bash
+  # Status bar at top
+  set-option -g status-position top
+  
+  # Update every 5 seconds
+  set-option -g status-interval 5
+  
+  # Style the status bar
+  set-option -g status-style "bg=black,fg=white"
+  set-option -g status-left "#[bg=blue,fg=white,bold] #S "
+  set-option -g status-left-length 20
+  set-option -g status-right "#[bg=blue,fg=white] %H:%M:%S "
+  ```
+</Accordion>
+
+<Accordion title="Vi mode configuration">
+  ```bash
+  # Use vi keys in status line
+  set-option -g status-keys vi
+  
+  # Vi mode message style
+  set-option -g message-command-style "bg=black,fg=cyan"
+  ```
+</Accordion>
+
+<Accordion title="Keep sessions alive">
+  ```bash
+  # Don't destroy unattached sessions
+  set-option -g destroy-unattached off
+  
+  # Switch to another session when current is destroyed
+  set-option -g detach-on-destroy off
+  ```
+</Accordion>

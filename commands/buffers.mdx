@@ -1,0 +1,644 @@
+---
+title: Buffer commands
+description: Commands for managing copy/paste buffers in tmux
+---
+
+## Overview
+
+Buffers are tmux's clipboard system. They store copied text from copy mode or other sources. Multiple buffers can exist simultaneously, organized as a stack with the most recent at the top.
+
+## Buffer concepts
+
+### Buffer stack
+
+Buffers are automatically named and stacked:
+- New buffers are added to the top of the stack
+- `buffer0` is the most recent (top)
+- `buffer1` is the second most recent
+- Old buffers are removed when the buffer limit is reached
+
+### Buffer naming
+
+Buffers can be:
+- **Automatically named**: `buffer0`, `buffer1`, etc.
+- **Explicitly named**: Custom names for persistent buffers
+
+### Buffer limit
+
+The number of automatic buffers is controlled by the `buffer-limit` server option:
+
+```bash
+tmux set-option -s buffer-limit 50  # Keep 50 buffers
+```
+
+## Buffer creation commands
+
+### set-buffer
+
+Create or update a buffer with text.
+
+**Syntax:**
+```bash
+set-buffer [-aw] [-b buffer-name] [-t target-client]
+           [-n new-buffer-name] data
+```
+
+**Alias:** `setb`
+
+<ParamField path="data" type="string">
+  Text content to store in buffer
+</ParamField>
+
+<ParamField path="-b" type="string">
+  Buffer name to set (defaults to buffer0)
+</ParamField>
+
+<ParamField path="-n" type="string">
+  Rename the buffer
+</ParamField>
+
+<ParamField path="-a" type="flag">
+  Append to buffer instead of replacing
+</ParamField>
+
+<ParamField path="-w" type="flag">
+  Also send to clipboard using xterm escape sequence
+</ParamField>
+
+<ParamField path="-t" type="string">
+  Target client for clipboard operation
+</ParamField>
+
+**Examples:**
+
+```bash
+# Create new buffer
+tmux set-buffer "Hello, World!"
+
+# Create named buffer
+tmux set-buffer -b mytext "Important data"
+
+# Append to existing buffer
+tmux set-buffer -a " more text"
+
+# Send to clipboard
+tmux set-buffer -w "Copy this"
+
+# Rename buffer
+tmux set-buffer -b buffer0 -n saved "text"
+```
+
+### load-buffer
+
+Load buffer contents from a file.
+
+**Syntax:**
+```bash
+load-buffer [-w] [-b buffer-name] [-t target-client] path
+```
+
+**Alias:** `loadb`
+
+<ParamField path="path" type="string">
+  File path to load from (use `-` for stdin)
+</ParamField>
+
+<ParamField path="-b" type="string">
+  Buffer name to create
+</ParamField>
+
+<ParamField path="-w" type="flag">
+  Also send to clipboard
+</ParamField>
+
+<ParamField path="-t" type="string">
+  Target client for clipboard
+</ParamField>
+
+**Examples:**
+
+```bash
+# Load from file
+tmux load-buffer ~/data.txt
+
+# Load into named buffer
+tmux load-buffer -b mydata ~/file.txt
+
+# Load from stdin
+cat file.txt | tmux load-buffer -
+
+# Load and copy to clipboard
+tmux load-buffer -w ~/text.txt
+```
+
+## Buffer inspection commands
+
+### list-buffers
+
+List all buffers with their metadata.
+
+**Syntax:**
+```bash
+list-buffers [-r] [-F format] [-f filter] [-O sort-order]
+```
+
+**Alias:** `lsb`
+
+<ParamField path="-F" type="string">
+  Format string for each line
+</ParamField>
+
+<ParamField path="-f" type="string">
+  Filter expression (only show buffers where filter is true)
+</ParamField>
+
+<ParamField path="-O" type="string">
+  Sort order: `name`, `size`, or `creation` (time)
+</ParamField>
+
+<ParamField path="-r" type="flag">
+  Reverse sort order
+</ParamField>
+
+**Examples:**
+
+```bash
+# List all buffers
+tmux list-buffers
+
+# Custom format
+tmux list-buffers -F "#{buffer_name}: #{buffer_size} bytes"
+
+# Sort by size
+tmux list-buffers -O size
+
+# Show large buffers only
+tmux list-buffers -f '#{m:*,#{buffer_size}}'
+```
+
+**Default output format:**
+```
+buffer0: 42 bytes: "Hello, World!"
+buffer1: 128 bytes: "Some longer text..."
+```
+
+### show-buffer
+
+Display the contents of a buffer.
+
+**Syntax:**
+```bash
+show-buffer [-b buffer-name]
+```
+
+**Alias:** `showb`
+
+<ParamField path="-b" type="string">
+  Buffer name to show (defaults to buffer0)
+</ParamField>
+
+**Examples:**
+
+```bash
+# Show most recent buffer
+tmux show-buffer
+
+# Show specific buffer
+tmux show-buffer -b buffer2
+
+# Show named buffer
+tmux show-buffer -b mydata
+
+# Pipe to file
+tmux show-buffer > output.txt
+
+# Use in scripts
+content=$(tmux show-buffer)
+```
+
+## Buffer usage commands
+
+### paste-buffer
+
+Insert buffer contents into a pane.
+
+**Syntax:**
+```bash
+paste-buffer [-dpr] [-b buffer-name] [-s separator] [-t target-pane]
+```
+
+**Alias:** `pasteb`
+
+<ParamField path="-b" type="string">
+  Buffer name to paste (defaults to buffer0)
+</ParamField>
+
+<ParamField path="-t" type="string">
+  Target pane to paste into
+</ParamField>
+
+<ParamField path="-d" type="flag">
+  Delete buffer after pasting
+</ParamField>
+
+<ParamField path="-p" type="flag">
+  Insert paste bracket control codes (bracketed paste mode)
+</ParamField>
+
+<ParamField path="-r" type="flag">
+  Do not replace line feeds (no separator replacement)
+</ParamField>
+
+<ParamField path="-s" type="string">
+  Separator to use instead of carriage return
+</ParamField>
+
+**Examples:**
+
+```bash
+# Paste most recent buffer
+tmux paste-buffer
+
+# Paste specific buffer
+tmux paste-buffer -b buffer2
+
+# Paste into specific pane
+tmux paste-buffer -t :1.0
+
+# Paste and delete
+tmux paste-buffer -d
+
+# Paste with bracketed paste mode
+tmux paste-buffer -p
+
+# Keep line feeds
+tmux paste-buffer -r
+
+# Use custom separator
+tmux paste-buffer -s " "
+```
+
+<Note>
+By default, line feeds (LF) in the buffer are replaced with carriage returns (CR) when pasted. Use `-r` to preserve original line endings.
+</Note>
+
+### Bracketed paste mode
+
+With `-p`, tmux inserts control codes around the pasted text:
+
+```
+\e[200~text\e[201~
+```
+
+This allows applications to distinguish pasted text from typed text.
+
+## Buffer persistence commands
+
+### save-buffer
+
+Save buffer contents to a file.
+
+**Syntax:**
+```bash
+save-buffer [-a] [-b buffer-name] path
+```
+
+**Alias:** `saveb`
+
+<ParamField path="path" type="string">
+  File path to save to (use `-` for stdout)
+</ParamField>
+
+<ParamField path="-b" type="string">
+  Buffer name to save (defaults to buffer0)
+</ParamField>
+
+<ParamField path="-a" type="flag">
+  Append to file instead of overwriting
+</ParamField>
+
+**Examples:**
+
+```bash
+# Save to file
+tmux save-buffer ~/output.txt
+
+# Save specific buffer
+tmux save-buffer -b buffer2 ~/data.txt
+
+# Append to file
+tmux save-buffer -a ~/log.txt
+
+# Save to stdout
+tmux save-buffer -
+
+# Save in pipeline
+tmux save-buffer - | grep pattern
+```
+
+## Buffer deletion commands
+
+### delete-buffer
+
+Remove a buffer.
+
+**Syntax:**
+```bash
+delete-buffer [-b buffer-name]
+```
+
+**Alias:** `deleteb`
+
+<ParamField path="-b" type="string">
+  Buffer name to delete (defaults to most recent)
+</ParamField>
+
+**Examples:**
+
+```bash
+# Delete most recent buffer
+tmux delete-buffer
+
+# Delete specific buffer
+tmux delete-buffer -b buffer3
+
+# Delete named buffer
+tmux delete-buffer -b mydata
+```
+
+## Buffer workflows
+
+### Copy from pane to buffer
+
+Use copy mode to select text:
+
+```bash
+# Enter copy mode
+tmux copy-mode
+
+# Select and copy text (default key bindings)
+# - Move cursor to start position
+# - Press Space to begin selection
+# - Move cursor to end position
+# - Press Enter to copy
+```
+
+Or programmatically:
+
+```bash
+# Capture pane content
+tmux capture-pane -p | tmux load-buffer -
+```
+
+### Working with multiple buffers
+
+```bash
+# Create multiple buffers
+tmux set-buffer -b first "First buffer"
+tmux set-buffer -b second "Second buffer"
+tmux set-buffer -b third "Third buffer"
+
+# List them
+tmux list-buffers
+
+# Use specific buffer
+tmux paste-buffer -b second
+```
+
+### Save selections to files
+
+```bash
+#!/bin/bash
+# Save each buffer to numbered file
+for buf in $(tmux list-buffers -F '#{buffer_name}'); do
+  tmux save-buffer -b "$buf" "buffer_${buf}.txt"
+done
+```
+
+### Clipboard integration
+
+```bash
+# Copy to system clipboard
+tmux set-buffer -w "$(tmux save-buffer -)"
+
+# Load from system clipboard
+xclip -o | tmux load-buffer -
+
+# With pbcopy/pbpaste on macOS
+pbpaste | tmux load-buffer -
+tmux save-buffer - | pbcopy
+```
+
+## Interactive buffer selection
+
+Use `choose-buffer` to select from a list:
+
+```bash
+# Show buffer chooser
+tmux choose-buffer
+
+# Bind to key
+tmux bind-key b choose-buffer
+```
+
+In the chooser:
+- Navigate with arrow keys
+- Press Enter to paste selected buffer
+- Press `d` to delete buffer
+- Press `q` to quit
+
+## Format variables
+
+Available format variables for buffers:
+
+| Variable | Description |
+|----------|-------------|
+| `#{buffer_name}` | Buffer name |
+| `#{buffer_sample}` | Sample of buffer content |
+| `#{buffer_size}` | Size in bytes |
+| `#{buffer_created}` | Creation time |
+
+**Example:**
+
+```bash
+tmux list-buffers -F "#{buffer_name} (#{buffer_size} bytes) #{buffer_sample}"
+```
+
+## Common patterns
+
+### Quick save and paste
+
+```bash
+# Save current pane to buffer
+tmux capture-pane -p | tmux load-buffer -
+
+# Paste to another pane
+tmux paste-buffer -t :2.0
+```
+
+### Log pane output
+
+```bash
+# Continuously capture to buffer
+tmux bind-key L {
+  capture-pane -p
+  save-buffer -a ~/tmux.log
+  display-message "Logged to ~/tmux.log"
+}
+```
+
+### Exchange text between panes
+
+```bash
+# Capture from pane 0
+tmux capture-pane -t %0 -p | tmux load-buffer -
+
+# Paste to pane 1
+tmux paste-buffer -t %1
+```
+
+### Buffer rotation script
+
+```bash
+#!/bin/bash
+# Keep only 5 most recent buffers
+count=$(tmux list-buffers | wc -l)
+if [ $count -gt 5 ]; then
+  for i in $(seq 5 $(($count - 1))); do
+    tmux delete-buffer -b "buffer$i" 2>/dev/null
+  done
+fi
+```
+
+### Search and copy
+
+```bash
+# Search pane output and copy matches
+tmux capture-pane -p | grep "error" | tmux load-buffer -
+```
+
+## Buffer automation
+
+### Auto-save on copy
+
+```bash
+# Bind copy to also save to file
+tmux bind-key -T copy-mode-vi y send-keys -X copy-selection \; \  
+  save-buffer ~/tmux-clipboard.txt \; \  
+  display-message "Saved to clipboard file"
+```
+
+### Persistent clipboard
+
+```bash
+# Save buffer0 on exit
+tmux set-hook -g session-closed {
+  save-buffer -b buffer0 ~/.tmux-last-buffer 2>/dev/null
+}
+
+# Restore on start
+tmux load-buffer ~/.tmux-last-buffer 2>/dev/null
+```
+
+### Buffer expiry
+
+```bash
+# Delete buffers older than 1 hour
+tmux list-buffers -F '#{buffer_name} #{buffer_created}' | \
+while read name created; do
+  age=$(($(date +%s) - created))
+  if [ $age -gt 3600 ]; then
+    tmux delete-buffer -b "$name"
+  fi
+done
+```
+
+## Configuration examples
+
+### Increase buffer limit
+
+```bash
+# ~/.tmux.conf
+set-option -s buffer-limit 100
+```
+
+### Buffer key bindings
+
+```bash
+# ~/.tmux.conf
+
+# List buffers
+bind-key b list-buffers
+
+# Choose buffer interactively
+bind-key p choose-buffer
+
+# Save buffer to file
+bind-key S command-prompt -p "Save buffer to:" "save-buffer %%"
+
+# Load buffer from file
+bind-key L command-prompt -p "Load buffer from:" "load-buffer %%"
+
+# Delete buffer
+bind-key D choose-buffer "delete-buffer -b '%%'"
+```
+
+### Clipboard synchronization
+
+```bash
+# ~/.tmux.conf
+
+# Copy to system clipboard on copy
+bind-key -T copy-mode-vi y send-keys -X copy-pipe-and-cancel "xclip -in -selection clipboard"
+
+# Also save to tmux buffer
+bind-key -T copy-mode-vi Y send-keys -X copy-pipe "xclip -in -selection clipboard" \; \  
+  send-keys -X copy-selection
+```
+
+## Troubleshooting
+
+### Buffer not pasting
+
+```bash
+# Check if buffer exists
+tmux list-buffers
+
+# Show buffer content
+tmux show-buffer
+
+# Try explicit buffer name
+tmux paste-buffer -b buffer0
+```
+
+### Clipboard integration not working
+
+```bash
+# Check terminal support
+tmux show-options -s set-clipboard
+
+# Enable if off
+tmux set-option -s set-clipboard on
+
+# Test with explicit -w flag
+tmux set-buffer -w "test"
+```
+
+### Buffer limit reached
+
+```bash
+# Check current limit
+tmux show-options -s buffer-limit
+
+# Increase limit
+tmux set-option -s buffer-limit 100
+
+# Manually clean old buffers
+for i in {50..99}; do
+  tmux delete-buffer -b "buffer$i" 2>/dev/null
+done
+```
+
+<Tip>
+Use `capture-pane` combined with `load-buffer` to programmatically copy pane content to buffers for processing.
+</Tip>

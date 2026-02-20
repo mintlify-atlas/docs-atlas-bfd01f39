@@ -1,0 +1,367 @@
+---
+title: Windows and panes
+description: Understanding tmux windows and panes for organizing your terminal workspace
+---
+
+Windows and panes are the organizational structures within tmux that let you divide your terminal workspace. Each **window** occupies the entire screen and can be split into multiple **panes**, each running its own terminal.
+
+## Windows
+
+A window is like a tab in a modern terminal or browser. Each session has one or more windows linked to it, and you can switch between them quickly.
+
+### Window basics
+
+From the tmux manual:
+
+> A window occupies the entire screen and may be split into rectangular panes, each of which is a separate pseudo terminal.
+
+When tmux starts, it creates a new session with a single window. Each window:
+- Has a unique index (starting from 0)
+- Has a unique ID prefixed with `@` (e.g., `@5`)
+- Can contain multiple panes
+- Has a name (defaults to the running program)
+- Can be linked to multiple sessions
+
+<Note>
+Windows are numbered beginning from zero in the order they are created. You can customize the starting index with the `base-index` option.
+</Note>
+
+### Working with windows
+
+```bash
+# Create new window
+C-b c  # (or tmux new-window)
+
+# Navigate between windows
+C-b n  # Next window
+C-b p  # Previous window
+C-b 0-9  # Jump to window 0-9
+C-b '  # Prompt for window index
+C-b w  # Interactive window list
+
+# Manage windows
+C-b ,  # Rename current window
+C-b &  # Kill current window (with confirmation)
+C-b .  # Move current window to another index
+```
+
+### Window lifecycle
+
+From `window.c:294-339`, when a window is created:
+
+```c
+struct window *
+window_create(u_int sx, u_int sy, u_int xpixel, u_int ypixel)
+{
+    struct window *w;
+    w = xcalloc(1, sizeof *w);
+    w->name = xstrdup("");
+    w->flags = 0;
+    
+    TAILQ_INIT(&w->panes);
+    w->active = NULL;
+    
+    w->sx = sx;
+    w->sy = sy;
+    w->xpixel = xpixel;
+    w->ypixel = ypixel;
+    
+    w->id = next_window_id++;
+    RB_INSERT(windows, &windows, w);
+    
+    return (w);
+}
+```
+
+Each window maintains:
+- Dimensions (width, height, pixel dimensions)
+- A list of panes
+- The currently active pane
+- Layout information
+- Creation and activity timestamps
+- A reference count (windows can be linked to multiple sessions)
+
+## Panes
+
+Panes allow you to divide a single window into multiple terminal sections. This is where tmux's power really shines - you can have multiple shells visible simultaneously.
+
+### Pane basics
+
+From the tmux manual:
+
+> Each pane takes up a certain area of the display and is a separate pseudo terminal.
+
+Each pane:
+- Runs its own terminal process
+- Has a unique ID prefixed with `%` (e.g., `%12`)
+- Can be resized, moved, or split further
+- Is numbered from zero in creation order
+- Can be in various modes (copy mode, view mode)
+
+<Info>
+Panes are implemented as separate pseudo-terminals (PTYs), meaning each pane has its own shell process and can run different programs independently.
+</Info>
+
+### Splitting panes
+
+```bash
+# Split panes
+C-b %  # Split horizontally (left/right)
+C-b "  # Split vertically (top/bottom)
+
+# Or use commands with more options
+tmux split-window -h  # Horizontal split
+tmux split-window -v  # Vertical split
+tmux split-window -h -c ~/projects  # Split and set directory
+```
+
+### Navigating panes
+
+```bash
+# Navigate between panes
+C-b o  # Cycle to next pane
+C-b ;  # Toggle to last active pane
+C-b Up/Down/Left/Right  # Navigate directionally
+
+# Select pane by number
+C-b q  # Show pane numbers
+C-b q 0-9  # Jump to pane by number
+```
+
+### Managing panes
+
+```bash
+# Resize panes
+C-b C-Up/Down/Left/Right  # Resize by 1 cell
+C-b M-Up/Down/Left/Right  # Resize by 5 cells
+
+# Rearrange panes
+C-b {  # Swap with previous pane
+C-b }  # Swap with next pane
+C-b C-o  # Rotate panes forward
+C-b M-o  # Rotate panes backward
+
+# Other operations
+C-b x  # Kill current pane
+C-b !  # Break pane into new window
+C-b z  # Zoom/unzoom current pane
+```
+
+<Tip>
+Use `C-b z` to temporarily zoom a pane to full screen. Press it again to return to the split layout. This is great for temporarily focusing on one task.
+</Tip>
+
+## Pane modes
+
+From `window.c:36-54`, panes can operate in different modes:
+
+```c
+/*
+ * Each pane has two buffers attached, these are filled and emptied by the main
+ * server poll loop. Output data is received from pty's in screen format,
+ * translated and returned as a series of escape sequences and strings via
+ * input_parse (in input.c). Input data is received as key codes and written
+ * directly via input_key.
+ *
+ * Each pane also has a "virtual" screen (screen.c) which contains the current
+ * state and is redisplayed when the window is reattached to a client.
+ */
+```
+
+A pane can be in several modes:
+
+### Normal mode
+Direct access to the terminal - this is the default state.
+
+### Copy mode
+Allows you to scroll through history and copy text. Enter with `C-b [`.
+
+```bash
+C-b [  # Enter copy mode
+
+# In copy mode (vi-style keys):
+Space  # Start selection
+Enter  # Copy selection and exit
+q      # Exit copy mode
+
+# Navigation
+k/j    # Up/down
+h/l    # Left/right
+C-u/C-d  # Half page up/down
+g/G    # Top/bottom of history
+```
+
+<Accordion title="Copy mode details">
+From the man page, copy mode permits:
+
+> A section of a window or its history to be copied to a paste buffer for later insertion into another window.
+
+The mode uses either emacs or vi key bindings, controlled by the `mode-keys` option. An indicator is displayed in the top-right corner showing the current position and number of history lines.
+</Accordion>
+
+### View mode
+Like copy mode, but entered automatically when commands produce output (like `list-keys`).
+
+### Choose mode
+Interactive selection from a list (clients, sessions, windows, buffers).
+
+## Pane implementation
+
+From `window.c:930-974`, panes are created with:
+
+```c
+static struct window_pane *
+window_pane_create(struct window *w, u_int sx, u_int sy, u_int hlimit)
+{
+    struct window_pane *wp;
+    wp = xcalloc(1, sizeof *wp);
+    wp->window = w;
+    wp->options = options_create(w->options);
+    
+    wp->id = next_window_pane_id++;
+    RB_INSERT(window_pane_tree, &all_window_panes, wp);
+    
+    wp->fd = -1;
+    wp->sx = sx;
+    wp->sy = sy;
+    
+    // Initialize screen buffer with history limit
+    screen_init(&wp->base, sx, sy, hlimit);
+    wp->screen = &wp->base;
+    
+    return (wp);
+}
+```
+
+Each pane maintains:
+- A file descriptor for the pseudo-terminal
+- Screen buffer with configurable history
+- Size and position within the window
+- Active/inactive state
+- Buffered input/output events
+
+## Layouts
+
+Tmux provides preset layouts for organizing panes:
+
+```bash
+C-b M-1  # even-horizontal
+C-b M-2  # even-vertical
+C-b M-3  # main-horizontal
+C-b M-4  # main-vertical
+C-b M-5  # tiled
+C-b Space  # Cycle through layouts
+```
+
+### Custom layouts
+
+You can also manually arrange panes and save the layout:
+
+```bash
+# Capture current layout
+tmux list-windows
+# Shows layout string like: "bb62,159x48,0,0{79x48,0,0,1,79x48,80,0,2}"
+
+# Apply saved layout
+tmux select-layout "bb62,159x48,0,0{79x48,0,0,1,79x48,80,0,2}"
+```
+
+## Window and pane states
+
+From `window.c:877-904`, tmux tracks window and pane states with flags:
+
+```c
+const char *
+window_printable_flags(struct winlink *wl, int escape)
+{
+    static char flags[32];
+    int pos = 0;
+    
+    if (wl->flags & WINLINK_ACTIVITY)
+        flags[pos++] = '#';  // Activity in window
+    if (wl->flags & WINLINK_BELL)
+        flags[pos++] = '!';  // Bell in window
+    if (wl->flags & WINLINK_SILENCE)
+        flags[pos++] = '~';  // Silence detected
+    if (wl == s->curw)
+        flags[pos++] = '*';  // Current window
+    if (wl == TAILQ_FIRST(&s->lastw))
+        flags[pos++] = '-';  // Last window
+    if (wl->window->flags & WINDOW_ZOOMED)
+        flags[pos++] = 'Z';  // Zoomed
+    
+    return (flags);
+}
+```
+
+These flags appear in the status line to show window states:
+- `*` - Current window
+- `-` - Last window
+- `#` - Activity detected
+- `!` - Bell occurred
+- `~` - Silence detected (monitor-silence)
+- `Z` - Zoomed
+- `M` - Marked window
+
+## Synchronize panes
+
+You can send input to all panes simultaneously:
+
+```bash
+# Toggle synchronized input
+tmux setw synchronize-panes on
+tmux setw synchronize-panes off
+
+# Or toggle with key binding
+C-b :setw synchronize-panes
+```
+
+<Note>
+Synchronized panes are useful when managing multiple servers - type once, execute everywhere.
+</Note>
+
+## Common patterns
+
+### Development layout
+
+```bash
+# Create window with 3 panes:
+# - Large editor pane on left
+# - Small terminal panes on right (stacked)
+
+tmux split-window -h -p 30  # 30% right split
+tmux split-window -v        # Split right pane vertically
+tmux select-pane -t 0       # Focus on left (editor) pane
+```
+
+### Monitoring layout
+
+```bash
+# 4-pane grid for monitoring different logs
+tmux split-window -v
+tmux split-window -h
+tmux select-pane -t 0
+tmux split-window -h
+tmux select-layout tiled
+```
+
+## Related commands
+
+### Window commands
+- `new-window` (alias: `neww`) - Create new window
+- `select-window` (alias: `selectw`) - Select window by index
+- `next-window` (alias: `next`) - Move to next window
+- `previous-window` (alias: `prev`) - Move to previous window
+- `last-window` (alias: `last`) - Select last window
+- `kill-window` (alias: `killw`) - Kill window
+- `rename-window` (alias: `renamew`) - Rename window
+- `list-windows` (alias: `lsw`) - List windows
+
+### Pane commands
+- `split-window` (alias: `splitw`) - Split pane
+- `select-pane` (alias: `selectp`) - Select pane
+- `resize-pane` (alias: `resizep`) - Resize pane
+- `swap-pane` (alias: `swapp`) - Swap panes
+- `kill-pane` (alias: `killp`) - Kill pane
+- `break-pane` (alias: `breakp`) - Break pane to new window
+- `list-panes` (alias: `lsp`) - List panes

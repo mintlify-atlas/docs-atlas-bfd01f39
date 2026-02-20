@@ -1,0 +1,576 @@
+---
+title: Session management commands
+description: Commands for creating, attaching, detaching, and managing tmux sessions
+---
+
+## Overview
+
+Sessions are the top-level containers in tmux. Each session has one or more windows and persists independently of terminal connections. Clients attach to sessions to interact with them.
+
+## Session lifecycle commands
+
+### new-session
+
+Create a new session with optional configuration.
+
+**Syntax:**
+```bash
+new-session [-AdDEPX] [-c start-directory] [-e environment] [-f flags]
+            [-F format] [-n window-name] [-s session-name] [-t group-name]
+            [-x width] [-y height] [shell-command]
+```
+
+**Alias:** `new`
+
+<ParamField path="-s" type="string">
+  Session name. Must be unique.
+</ParamField>
+
+<ParamField path="-n" type="string">
+  Initial window name
+</ParamField>
+
+<ParamField path="-c" type="string">
+  Starting directory for the session
+</ParamField>
+
+<ParamField path="-d" type="flag">
+  Do not attach to the new session (create in background)
+</ParamField>
+
+<ParamField path="-A" type="flag">
+  Attach to session if it exists, otherwise create it
+</ParamField>
+
+<ParamField path="-D" type="flag">
+  In combination with -A, behave like attach-session -d
+</ParamField>
+
+<ParamField path="-P" type="flag">
+  Print session information after creation
+</ParamField>
+
+<ParamField path="-F" type="string">
+  Format string for -P output (default: `#{session_name}:`)
+</ParamField>
+
+<ParamField path="-x" type="number">
+  Initial width (columns)
+</ParamField>
+
+<ParamField path="-y" type="number">
+  Initial height (rows)
+</ParamField>
+
+<ParamField path="-e" type="string">
+  Set environment variable (format: `VARIABLE=value`). Can be specified multiple times.
+</ParamField>
+
+<ParamField path="-t" type="string">
+  Session group name. Sessions in the same group share windows.
+</ParamField>
+
+**Examples:**
+
+```bash
+# Create a named session
+tmux new-session -s development
+
+# Create session in specific directory
+tmux new-session -s project -c ~/code/myapp
+
+# Create detached session
+tmux new-session -d -s background
+
+# Create or attach to existing session
+tmux new-session -A -s main
+
+# Create with custom window name
+tmux new-session -s work -n editor
+
+# Set environment variable
+tmux new-session -s app -e NODE_ENV=production
+```
+
+<Note>
+If a session name is not specified, tmux will generate a numeric name starting from 0.
+</Note>
+
+### attach-session
+
+Attach to an existing session or switch between sessions.
+
+**Syntax:**
+```bash
+attach-session [-dErx] [-c working-directory] [-f flags] [-t target-session]
+```
+
+**Alias:** `attach`
+
+<ParamField path="-t" type="string">
+  Target session to attach to
+</ParamField>
+
+<ParamField path="-d" type="flag">
+  Detach other clients attached to the session
+</ParamField>
+
+<ParamField path="-r" type="flag">
+  Set client to read-only mode
+</ParamField>
+
+<ParamField path="-x" type="flag">
+  Send SIGHUP to parent process when detaching, typically causing it to exit
+</ParamField>
+
+<ParamField path="-E" type="flag">
+  Do not apply the update-environment option
+</ParamField>
+
+<ParamField path="-c" type="string">
+  Set session working directory
+</ParamField>
+
+**Examples:**
+
+```bash
+# Attach to named session
+tmux attach-session -t development
+
+# Attach and detach other clients
+tmux attach-session -d -t main
+
+# Attach in read-only mode
+tmux attach-session -r -t production
+
+# Short form
+tmux attach -t dev
+```
+
+<Tip>
+If no target session is specified, tmux will attach to the most recently used unattached session.
+</Tip>
+
+### detach-client
+
+Detach one or more clients from their sessions.
+
+**Syntax:**
+```bash
+detach-client [-aP] [-E shell-command] [-s target-session] [-t target-client]
+```
+
+**Alias:** `detach`
+
+<ParamField path="-t" type="string">
+  Target client to detach
+</ParamField>
+
+<ParamField path="-s" type="string">
+  Detach all clients from target session
+</ParamField>
+
+<ParamField path="-a" type="flag">
+  Detach all clients except the specified one
+</ParamField>
+
+<ParamField path="-P" type="flag">
+  Send SIGHUP to parent process
+</ParamField>
+
+<ParamField path="-E" type="string">
+  Run shell command to replace the client
+</ParamField>
+
+**Examples:**
+
+```bash
+# Detach current client
+tmux detach-client
+
+# Detach all clients from session
+tmux detach-client -s production
+
+# Detach all except current
+tmux detach-client -a
+```
+
+### switch-client
+
+Switch the current client to a different session.
+
+**Syntax:**
+```bash
+switch-client [-ElnprZ] [-c target-client] [-O sort-order]
+              [-t target-session] [-T key-table]
+```
+
+**Alias:** `switchc`
+
+<ParamField path="-t" type="string">
+  Target session to switch to
+</ParamField>
+
+<ParamField path="-l" type="flag">
+  Switch to last session
+</ParamField>
+
+<ParamField path="-n" type="flag">
+  Switch to next session
+</ParamField>
+
+<ParamField path="-p" type="flag">
+  Switch to previous session
+</ParamField>
+
+<ParamField path="-r" type="flag">
+  Toggle read-only and ignore-size flags
+</ParamField>
+
+<ParamField path="-Z" type="flag">
+  Keep window zoomed if it was zoomed
+</ParamField>
+
+**Examples:**
+
+```bash
+# Switch to named session
+tmux switch-client -t development
+
+# Switch to last session
+tmux switch-client -l
+
+# Switch to next session
+tmux switch-client -n
+```
+
+## Session inspection commands
+
+### list-sessions
+
+List all sessions managed by the server.
+
+**Syntax:**
+```bash
+list-sessions [-r] [-F format] [-f filter] [-O sort-order]
+```
+
+**Alias:** `ls`
+
+<ParamField path="-F" type="string">
+  Format string for each line
+</ParamField>
+
+<ParamField path="-f" type="string">
+  Filter expression (only show sessions where filter is true)
+</ParamField>
+
+<ParamField path="-O" type="string">
+  Sort order: `index`, `name`, `creation`, or `activity`
+</ParamField>
+
+<ParamField path="-r" type="flag">
+  Reverse sort order
+</ParamField>
+
+**Examples:**
+
+```bash
+# List all sessions
+tmux list-sessions
+
+# Custom format
+tmux list-sessions -F "#{session_name}: #{session_windows} windows"
+
+# Sort by activity
+tmux list-sessions -O activity
+
+# Show only attached sessions
+tmux list-sessions -f '#{session_attached}'
+```
+
+**Default output format:**
+```
+session_name: X windows (created Day Mon DD HH:MM:SS YYYY)
+```
+
+### has-session
+
+Check if a session exists.
+
+**Syntax:**
+```bash
+has-session [-t target-session]
+```
+
+**Alias:** `has`
+
+<ParamField path="-t" type="string">
+  Target session to check
+</ParamField>
+
+**Examples:**
+
+```bash
+# Check if session exists
+tmux has-session -t development && echo "Session exists"
+
+# Use in scripts
+if tmux has-session -t myapp 2>/dev/null; then
+  tmux attach-session -t myapp
+else
+  tmux new-session -s myapp
+fi
+```
+
+**Exit codes:**
+- `0`: Session exists
+- `1`: Session does not exist
+
+### list-clients
+
+List all clients attached to sessions.
+
+**Syntax:**
+```bash
+list-clients [-r] [-F format] [-f filter] [-O sort-order] [-t target-session]
+```
+
+**Alias:** `lsc`
+
+<ParamField path="-t" type="string">
+  List only clients connected to target session
+</ParamField>
+
+<ParamField path="-F" type="string">
+  Format string for each line
+</ParamField>
+
+<ParamField path="-O" type="string">
+  Sort order: `name`, `size`, `creation`, or `activity`
+</ParamField>
+
+**Examples:**
+
+```bash
+# List all clients
+tmux list-clients
+
+# Clients for specific session
+tmux list-clients -t development
+
+# Custom format
+tmux list-clients -F "#{client_name}: #{client_activity}"
+```
+
+## Session destruction commands
+
+### kill-session
+
+Destroy a session and detach all clients.
+
+**Syntax:**
+```bash
+kill-session [-aC] [-t target-session]
+```
+
+<ParamField path="-t" type="string">
+  Target session to kill
+</ParamField>
+
+<ParamField path="-a" type="flag">
+  Kill all sessions except the specified one
+</ParamField>
+
+<ParamField path="-C" type="flag">
+  Clear alerts (bell, activity, silence) in all windows
+</ParamField>
+
+**Examples:**
+
+```bash
+# Kill specific session
+tmux kill-session -t old-session
+
+# Kill all except current
+tmux kill-session -a
+
+# Kill all sessions except named one
+tmux kill-session -a -t keep-this
+```
+
+<Warning>
+Killing a session destroys all windows in it and closes any programs running in those windows.
+</Warning>
+
+### kill-server
+
+Kill the tmux server and destroy all sessions.
+
+**Syntax:**
+```bash
+kill-server
+```
+
+**Examples:**
+
+```bash
+# Kill everything
+tmux kill-server
+```
+
+<Warning>
+This command destroys all sessions, windows, and panes, terminating all programs running in tmux.
+</Warning>
+
+## Session configuration commands
+
+### rename-session
+
+Change the name of a session.
+
+**Syntax:**
+```bash
+rename-session [-t target-session] new-name
+```
+
+**Alias:** `rename`
+
+<ParamField path="-t" type="string">
+  Target session to rename (defaults to current session)
+</ParamField>
+
+**Examples:**
+
+```bash
+# Rename current session
+tmux rename-session production
+
+# Rename specific session
+tmux rename-session -t 0 development
+```
+
+### refresh-client
+
+Refresh a client's display or update its properties.
+
+**Syntax:**
+```bash
+refresh-client [-cDlLRSU] [-A pane:state] [-B name:what:format]
+               [-C size] [-f flags] [-t target-client] [adjustment]
+```
+
+**Alias:** `refresh`
+
+<ParamField path="-S" type="flag">
+  Only update the status line
+</ParamField>
+
+<ParamField path="-t" type="string">
+  Target client to refresh
+</ParamField>
+
+**Examples:**
+
+```bash
+# Refresh current client
+tmux refresh-client
+
+# Refresh status line only
+tmux refresh-client -S
+```
+
+## Session groups
+
+Sessions can be grouped together to share the same set of windows:
+
+```bash
+# Create a new session in a group
+tmux new-session -t existing-session -s new-grouped-session
+
+# Create a new group
+tmux new-session -t mygroup -s session1
+tmux new-session -t mygroup -s session2
+```
+
+<Note>
+Sessions in a group share windows but maintain independent current window and session options.
+</Note>
+
+## Common workflows
+
+### Create session with layout
+
+```bash
+#!/bin/bash
+tmux new-session -d -s dev -n editor
+tmux send-keys -t dev:editor 'vim' C-m
+tmux new-window -t dev:2 -n server
+tmux send-keys -t dev:server 'npm start' C-m
+tmux new-window -t dev:3 -n shell
+tmux attach-session -t dev
+```
+
+### Session management script
+
+```bash
+#!/bin/bash
+SESSION="myproject"
+
+if tmux has-session -t $SESSION 2>/dev/null; then
+  tmux attach-session -t $SESSION
+else
+  tmux new-session -d -s $SESSION
+  tmux rename-window -t $SESSION:1 'editor'
+  tmux new-window -t $SESSION:2 -n 'console'
+  tmux attach-session -t $SESSION
+fi
+```
+
+## Session access control
+
+### server-access
+
+Control user access to the tmux server.
+
+**Syntax:**
+```bash
+server-access [-adlrw] [user]
+```
+
+<ParamField path="-a" type="flag">
+  Grant access to user
+</ParamField>
+
+<ParamField path="-d" type="flag">
+  Revoke access (and detach if attached)
+</ParamField>
+
+<ParamField path="-r" type="flag">
+  Make user's clients read-only
+</ParamField>
+
+<ParamField path="-w" type="flag">
+  Make user's clients writable
+</ParamField>
+
+<ParamField path="-l" type="flag">
+  List current permissions
+</ParamField>
+
+**Examples:**
+
+```bash
+# List permissions
+tmux server-access -l
+
+# Grant access to user
+tmux server-access -a username
+
+# Revoke access
+tmux server-access -d username
+```
+
+<Note>
+The server owner and root user always have access and cannot be changed.
+</Note>

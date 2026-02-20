@@ -1,0 +1,503 @@
+---
+title: Styles and colors
+description: Complete guide to tmux styling, colors, and visual customization
+---
+
+tmux offers extensive options for customizing the appearance of the interface through styles. Styles control colors, attributes, alignment, and other visual properties.
+
+## Basic syntax
+
+Styles are specified as space or comma-separated lists:
+
+```bash
+set -g status-style "fg=yellow,bg=black,bold"
+set -g window-status-style "fg=cyan bg=default"
+```
+
+### Default style
+
+Use `default` to inherit from a parent style:
+
+```bash
+set -g window-status-style default
+```
+
+## Color specification
+
+tmux supports multiple ways to specify colors:
+
+### Named colors
+
+Basic color names:
+- `black`, `red`, `green`, `yellow`, `blue`, `magenta`, `cyan`, `white`
+
+Bright variants (if supported):
+- `brightblack`, `brightred`, `brightgreen`, `brightyellow`
+- `brightblue`, `brightmagenta`, `brightcyan`, `brightwhite`
+
+### 256-color palette
+
+```bash
+fg=colour0    # Black
+fg=colour1    # Red  
+fg=colour255  # White
+```
+
+### RGB colors
+
+Hexadecimal RGB values:
+
+```bash
+fg=#ff0000  # Red
+fg=#00ff00  # Green
+fg=#0000ff  # Blue  
+fg=#ffffff  # White
+```
+
+### Special color values
+
+```bash
+fg=default   # Default foreground color
+bg=default   # Default background color
+fg=terminal  # Terminal default color
+```
+
+## Color properties
+
+### Foreground color
+
+```bash
+fg=colour
+```
+
+Sets the text color.
+
+### Background color
+
+```bash
+bg=colour
+```
+
+Sets the background color.
+
+### Underscore color
+
+```bash
+us=colour
+```
+
+Sets the color for underlined text.
+
+### Fill color
+
+```bash
+fill=colour
+```
+
+Fills available space with a background color (used in status lines).
+
+## Text attributes
+
+### Basic attributes
+
+```bash
+bright       # Bold/bright text (or "bold")
+dim          # Dimmed text
+underscore   # Underlined text
+blink        # Blinking text
+reverse      # Reversed colors
+hidden       # Hidden text  
+italics      # Italic text
+strikethrough # Strikethrough text
+overline     # Overlined text
+```
+
+### Extended underline styles
+
+```bash
+double-underscore  # Double underline
+curly-underscore   # Curly underline
+dotted-underscore  # Dotted underline
+dashed-underscore  # Dashed underline
+```
+
+### Clearing attributes
+
+```bash
+none     # Clear all attributes
+noattr   # Don't copy attributes from default style
+```
+
+Prefix attributes with `no` to unset:
+
+```bash
+nobold
+noitalics
+nounderline
+```
+
+### Terminal character set
+
+```bash
+acs  # Use terminal alternate character set
+```
+
+## Style examples
+
+### Status line styling
+
+```bash
+# Green on black with bold
+set -g status-style "fg=green,bg=black,bold"
+
+# Blue with no attributes
+set -g status-style "fg=blue,bg=default,none"
+
+# RGB colors
+set -g status-style "fg=#00ff00,bg=#000000"
+```
+
+### Window status styling
+
+```bash
+# Normal windows: cyan text
+set -g window-status-style "fg=cyan"
+
+# Current window: white and bold  
+set -g window-status-current-style "fg=white,bold"
+
+# Activity alert: red background
+set -g window-status-activity-style "fg=white,bg=red"
+
+# Bell alert: yellow and blink
+set -g window-status-bell-style "fg=yellow,blink"
+```
+
+### Pane border styling
+
+```bash
+# Inactive borders: grey
+set -g pane-border-style "fg=colour240"
+
+# Active border: green
+set -g pane-active-border-style "fg=green,bold"
+```
+
+<Note>
+Pane border styles ignore text attributes - only colors are used.
+</Note>
+
+## Embedded styles
+
+Styles can be embedded in format strings using `#[...]`:
+
+```bash
+set -g status-left "#[fg=green]Session: #[fg=yellow]#S"
+set -g status-right "#[fg=blue]%H:%M #[fg=red,bold]#H"
+```
+
+### Style in window format
+
+```bash
+set -g window-status-format "#[fg=colour240]#I:#W#F"
+set -g window-status-current-format "#[fg=white,bold]#I:#W#F"
+```
+
+## Alignment
+
+Control text alignment in status lines:
+
+```bash
+align=left              # Align left (or "noalign")
+align=centre            # Align center
+align=right             # Align right  
+align=absolute-centre   # Absolute center of terminal
+```
+
+Example:
+
+```bash
+set -g status-left "#[align=left]Session: #S"
+set -g status-right "#[align=right]%H:%M"
+```
+
+## List markers
+
+Mark positions in the window list for `status-format`:
+
+```bash
+list=on           # Start of window list
+list=focus        # Part to keep in focus  
+list=left-marker  # Text when list trimmed left
+list=right-marker # Text when list trimmed right
+nolist            # Clear list marker
+```
+
+Example:
+
+```bash
+set -g status-format[0] '#[list=on]#[list=left-marker]<#[list=right-marker]>'
+```
+
+## Range markers
+
+Mark ranges for mouse events in status line:
+
+```bash
+range=left        # StatusLeft key binding
+range=right       # StatusRight key binding
+range=session|X   # Session with ID X
+range=window|X    # Window with index X
+range=pane|X      # Pane with ID X  
+range=user|X      # User-defined range
+norange           # Clear range
+```
+
+Example:
+
+```bash
+set -g status-left "#[range=session|$0]#S#[norange] "
+```
+
+<Tip>
+The `mouse_status_range` format variable contains the range type when a mouse event occurs.
+</Tip>
+
+## Default stack
+
+Manage a stack of default styles:
+
+```bash
+push-default  # Save current defaults
+pop-default   # Restore previous defaults
+set-default   # Set current as default (no restore)
+```
+
+Example:
+
+```bash
+set -g status-left "#[push-default]#[fg=green]#S#[pop-default] "
+```
+
+## Common style options
+
+### Status line
+
+```bash
+set -g status-style "fg=white,bg=black"
+set -g status-left-style "fg=green,bold"
+set -g status-right-style "fg=blue"
+```
+
+### Windows
+
+```bash
+set -g window-status-style "fg=cyan"
+set -g window-status-current-style "fg=white,bold,bg=blue"
+set -g window-status-activity-style "fg=yellow,blink"
+set -g window-status-bell-style "fg=red,bold"
+set -g window-status-last-style "fg=green"
+```
+
+### Panes
+
+```bash
+set -g pane-border-style "fg=colour240"
+set -g pane-active-border-style "fg=colour250"
+set -g window-style "bg=colour235"
+set -g window-active-style "bg=black"
+```
+
+### Copy mode
+
+```bash
+set -g mode-style "fg=black,bg=yellow"
+set -g copy-mode-match-style "fg=black,bg=cyan"
+set -g copy-mode-current-match-style "fg=black,bg=green"
+set -g copy-mode-mark-style "fg=black,bg=red"
+```
+
+### Messages
+
+```bash
+set -g message-style "fg=white,bg=blue,bold"
+set -g message-command-style "fg=white,bg=black"
+```
+
+### Popup
+
+```bash
+set -g popup-style "fg=white,bg=black"
+set -g popup-border-style "fg=green"
+```
+
+## Width and padding
+
+For scrollbars and other special elements:
+
+```bash
+width=N  # Set width
+pad=N    # Set padding
+```
+
+Example for scrollbars:
+
+```bash
+set -g pane-scrollbars-style "fg=green,bg=black,width=2,pad=1"
+```
+
+## Color scheme examples
+
+### Solarized Dark
+
+```bash
+set -g status-style "fg=colour136,bg=colour235"
+set -g window-status-style "fg=colour244"
+set -g window-status-current-style "fg=colour166,bg=colour235,bold"
+set -g pane-border-style "fg=colour235"
+set -g pane-active-border-style "fg=colour240"
+```
+
+### Gruvbox
+
+```bash
+set -g status-style "fg=colour223,bg=colour237"
+set -g window-status-style "fg=colour246"
+set -g window-status-current-style "fg=colour214,bold"
+set -g pane-border-style "fg=colour237"
+set -g pane-active-border-style "fg=colour142"
+```
+
+### Nord
+
+```bash
+set -g status-style "fg=colour6,bg=colour0"
+set -g window-status-style "fg=colour8"
+set -g window-status-current-style "fg=colour4,bold"
+set -g pane-border-style "fg=colour0"
+set -g pane-active-border-style "fg=colour4"
+```
+
+## Practical examples
+
+### Minimal black and white
+
+```bash
+set -g status-style "fg=white,bg=black"
+set -g window-status-style "fg=white"
+set -g window-status-current-style "reverse"
+set -g pane-border-style "fg=white"
+set -g pane-active-border-style "fg=white,bold"
+```
+
+### Colorful and informative
+
+```bash
+set -g status-style "fg=colour255,bg=colour234"
+set -g status-left "#[fg=colour16,bg=colour254,bold] #S #[default]"
+set -g status-right "#[fg=colour246] %Y-%m-%d #[fg=colour109]%H:%M"
+set -g window-status-format "#[fg=colour244] #I:#W#F "
+set -g window-status-current-format "#[fg=colour254,bg=colour237,bold] #I:#W#F "
+```
+
+### Status line with indicators
+
+```bash
+set -g status-left "#[fg=green]#{?client_prefix,#[reverse]PREFIX#[noreverse] ,}"
+set -g status-right "#{?pane_synchronized,#[bg=red] SYNC #[default] ,}#[fg=blue]%H:%M"
+```
+
+## Testing styles
+
+Quickly test style changes:
+
+```bash
+# Test and revert
+tmux set -g status-style "fg=red,bg=white"
+
+# Source config to restore
+tmux source-file ~/.tmux.conf
+```
+
+## Terminal compatibility
+
+<Warning>
+Not all terminals support all colors and attributes:
+- RGB colors require true color support
+- Some attributes (like blink) may not work
+- Bright colors might not work in all terminals
+</Warning>
+
+### Check terminal capabilities
+
+```bash
+# Check for 256 color support
+echo $TERM
+
+# Test RGB colors
+printf "\033[38;2;255;100;0mTRUECOLOR\033[0m\n"
+```
+
+### Terminal features
+
+Set terminal features explicitly:
+
+```bash
+set -g terminal-features "xterm*:RGB:mouse"
+set -g terminal-features "tmux*:RGB:mouse:overline"
+```
+
+## Style best practices
+
+<Accordion title="Use consistent color scheme">
+Choose a coherent set of colors:
+
+```bash
+# Good: related colors
+set -g status-style "fg=green,bg=black"
+set -g window-status-current-style "fg=brightgreen,bold"
+
+# Avoid: random colors
+set -g status-style "fg=purple,bg=yellow"
+```
+</Accordion>
+
+<Accordion title="Consider contrast">
+Ensure sufficient contrast for readability:
+
+```bash
+# Good: high contrast
+set -g status-style "fg=white,bg=black"
+
+# Avoid: low contrast  
+set -g status-style "fg=colour240,bg=colour235"
+```
+</Accordion>
+
+<Accordion title="Test in target terminal">
+Always test styles in the terminal where tmux will run:
+
+```bash
+# Test your config
+tmux -f ~/.tmux.conf.test attach
+```
+</Accordion>
+
+<Accordion title="Use semantic styling">
+Style based on meaning:
+
+```bash
+# Good: red for alerts
+set -g window-status-bell-style "fg=red,bold"
+
+# Good: green for active
+set -g pane-active-border-style "fg=green"
+```
+</Accordion>
+
+## See also
+
+- [Formats](/advanced/formats) - Using format strings with styles
+- [Hooks](/advanced/hooks) - Changing styles dynamically
+- [Session options](/options/session-options) - All style-related options
+- [Window options](/options/window-options) - Window and pane style options

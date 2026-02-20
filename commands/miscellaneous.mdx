@@ -1,0 +1,811 @@
+---
+title: Miscellaneous commands
+description: Additional tmux commands for control flow, scripting, display, and server management
+---
+
+## Overview
+
+This section covers commands that don't fit into other categories, including conditional execution, shell integration, display helpers, locking, and server management.
+
+## Control flow commands
+
+### if-shell
+
+Conditionally execute commands based on shell command result.
+
+**Syntax:**
+```bash
+if-shell [-bF] [-t target-pane] shell-command command [command]
+```
+
+**Alias:** `if`
+
+<ParamField path="shell-command" type="string">
+  Shell command to test (or format with -F)
+</ParamField>
+
+<ParamField path="command" type="string">
+  Command to run if test succeeds
+</ParamField>
+
+<ParamField path="command" type="string" optional>
+  Command to run if test fails (optional second command)
+</ParamField>
+
+<ParamField path="-b" type="flag">
+  Run shell command in background
+</ParamField>
+
+<ParamField path="-F" type="flag">
+  Treat shell-command as format (true if non-empty and non-zero)
+</ParamField>
+
+<ParamField path="-t" type="string">
+  Target pane for format expansion
+</ParamField>
+
+**Examples:**
+
+```bash
+# Basic conditional
+tmux if-shell "test -f ~/.tmux.local" "source-file ~/.tmux.local"
+
+# With else clause
+tmux if-shell "test -d ~/project" "cd ~/project" "cd ~"
+
+# Check tmux version
+tmux if-shell '[ "$(tmux -V | cut -d" " -f2)" \> "3.0" ]' \
+  "set-option -g status-style bg=green" \
+  "set-option -g status-style bg=red"
+
+# Format-based conditional
+tmux if-shell -F '#{session_attached}' \
+  "display-message 'Session is attached'"
+
+# Background execution
+tmux if-shell -b "sleep 5" "display-message 'Done sleeping'"
+
+# Platform detection
+tmux if-shell 'uname | grep -q Darwin' \
+  "set-option -g default-command 'reattach-to-user-namespace -l $SHELL'"
+
+# Check environment variable
+tmux if-shell '[ -n "$SSH_CONNECTION" ]' \
+  "set-option -g status-style bg=colour166"
+```
+
+### Run shell commands
+
+### run-shell
+
+Execute a shell command in the background.
+
+**Syntax:**
+```bash
+run-shell [-bCE] [-c start-directory] [-d delay] [-t target-pane] [shell-command]
+```
+
+**Alias:** `run`
+
+<ParamField path="shell-command" type="string">
+  Shell command to execute
+</ParamField>
+
+<ParamField path="-b" type="flag">
+  Run in background (default)
+</ParamField>
+
+<ParamField path="-C" type="flag">
+  Execute as tmux command instead of shell command
+</ParamField>
+
+<ParamField path="-E" type="flag">
+  Do not apply update-environment option
+</ParamField>
+
+<ParamField path="-c" type="string">
+  Working directory for command
+</ParamField>
+
+<ParamField path="-d" type="number">
+  Delay in seconds before running
+</ParamField>
+
+<ParamField path="-t" type="string">
+  Target pane for format expansion and command output
+</ParamField>
+
+**Examples:**
+
+```bash
+# Run shell command
+tmux run-shell "echo 'Hello from shell' > /tmp/output.txt"
+
+# Run with delay
+tmux run-shell -d 5 "notify-send 'Reminder' 'Time to take a break'"
+
+# Run in specific directory
+tmux run-shell -c ~/project "git pull"
+
+# Run tmux command
+tmux run-shell -C "display-message 'This is a tmux command'"
+
+# Capture output to pane
+tmux run-shell -t :1.0 "date"
+
+# Use in key binding
+tmux bind-key R run-shell "tmux source-file ~/.tmux.conf && tmux display-message 'Reloaded'"
+
+# Background script
+tmux run-shell -b "~/scripts/backup.sh"
+```
+
+### Command output handling
+
+By default, `run-shell` output goes to a temporary window. Use `-t` to send output to a specific pane:
+
+```bash
+# Show in current pane
+tmux run-shell -t . "ls -la"
+
+# Show in specific pane
+tmux run-shell -t %1 "top -bn1 | head -20"
+```
+
+## Display commands
+
+### display-message
+
+Show a message in the status line or command prompt.
+
+**Syntax:**
+```bash
+display-message [-aINpv] [-c target-client] [-d delay] [-t target-pane] [message]
+```
+
+**Alias:** `display`
+
+<ParamField path="message" type="string">
+  Message to display (supports format expansion)
+</ParamField>
+
+<ParamField path="-p" type="flag">
+  Print to stdout instead of displaying
+</ParamField>
+
+<ParamField path="-d" type="number">
+  Display duration in milliseconds (0 = until key press)
+</ParamField>
+
+<ParamField path="-t" type="string">
+  Target pane for format variables
+</ParamField>
+
+<ParamField path="-c" type="string">
+  Target client to display to
+</ParamField>
+
+<ParamField path="-v" type="flag">
+  Print verbose output
+</ParamField>
+
+<ParamField path="-N" type="flag">
+  Ignore key presses while displayed
+</ParamField>
+
+**Examples:**
+
+```bash
+# Simple message
+tmux display-message "Hello, World!"
+
+# With format variables
+tmux display-message "Current session: #{session_name}"
+
+# Show for 5 seconds
+tmux display-message -d 5000 "This will disappear in 5 seconds"
+
+# Print to stdout (for scripts)
+tmux display-message -p '#{pane_current_path}'
+
+# Get window information
+WINDOW_NAME=$(tmux display-message -p '#{window_name}')
+
+# Show detailed information
+tmux display-message -p "Session: #{session_name}\nWindow: #{window_index}:#{window_name}\nPane: #{pane_index}"
+
+# Use in key binding
+tmux bind-key i display-message "Window: #{window_name} Pane: #{pane_index}"
+```
+
+### Common format examples
+
+```bash
+# Show all session info
+tmux display-message -p "#{session_name} #{session_windows}w #{session_created}"
+
+# Show pane dimensions
+tmux display-message -p "#{pane_width}x#{pane_height}"
+
+# Show current command
+tmux display-message -p "Running: #{pane_current_command}"
+
+# Show full pane path
+tmux display-message -p "#{pane_current_path}"
+```
+
+### clock-mode
+
+Display a large clock in a pane.
+
+**Syntax:**
+```bash
+clock-mode [-t target-pane]
+```
+
+<ParamField path="-t" type="string">
+  Target pane to display clock in
+</ParamField>
+
+**Examples:**
+
+```bash
+# Show clock in current pane
+tmux clock-mode
+
+# Show clock in specific pane
+tmux clock-mode -t %2
+
+# Bind to key
+tmux bind-key t clock-mode
+```
+
+<Note>
+Press any key to exit clock mode.
+</Note>
+
+### Clock configuration
+
+```bash
+# 12-hour format
+tmux set-option -w clock-mode-style 12
+
+# 24-hour format
+tmux set-option -w clock-mode-style 24
+
+# Clock color
+tmux set-option -w clock-mode-colour blue
+```
+
+## File commands
+
+### source-file
+
+Execute commands from a file.
+
+**Syntax:**
+```bash
+source-file [-Fnqv] [-t target-pane] path ...
+```
+
+**Alias:** `source`
+
+<ParamField path="path" type="string">
+  File path(s) to source (supports glob patterns)
+</ParamField>
+
+<ParamField path="-F" type="flag">
+  Expand path as format
+</ParamField>
+
+<ParamField path="-n" type="flag">
+  Parse but don't execute (syntax check)
+</ParamField>
+
+<ParamField path="-q" type="flag">
+  Suppress errors if file doesn't exist
+</ParamField>
+
+<ParamField path="-v" type="flag">
+  Show parsed commands and line numbers
+</ParamField>
+
+<ParamField path="-t" type="string">
+  Target pane for format expansion
+</ParamField>
+
+**Examples:**
+
+```bash
+# Load configuration file
+tmux source-file ~/.tmux.conf
+
+# Load optional local config
+tmux source-file -q ~/.tmux.local
+
+# Check syntax without executing
+tmux source-file -n ~/.tmux.conf
+
+# Verbose output
+tmux source-file -v ~/.tmux.conf
+
+# Load multiple files
+tmux source-file ~/.tmux.conf ~/.tmux.local
+
+# Glob pattern
+tmux source-file ~/.tmux.d/*.conf
+
+# Reload config key binding
+tmux bind-key r source-file ~/.tmux.conf \; display-message "Config reloaded"
+```
+
+### Configuration file structure
+
+```bash
+# ~/.tmux.conf
+
+# Set options
+set-option -g status-interval 5
+set-option -w mode-keys vi
+
+# Bind keys
+bind-key c new-window
+bind-key h select-pane -L
+
+# Conditional configuration
+if-shell '[ -f ~/.tmux.local ]' 'source-file ~/.tmux.local'
+
+# Include other configs
+source-file -q ~/.tmux.d/*.conf
+```
+
+## Server commands
+
+### start-server
+
+Start the tmux server without creating a session.
+
+**Syntax:**
+```bash
+start-server
+```
+
+**Alias:** `start`
+
+**Examples:**
+
+```bash
+# Start server
+tmux start-server
+
+# Start and run command
+tmux start-server \; show-options -g
+
+# Useful for pre-loading configuration
+tmux start-server \; source-file ~/.tmux.conf
+```
+
+<Note>
+The server automatically starts when needed. This command is mainly useful for pre-loading configurations or in scripts.
+</Note>
+
+### Server information
+
+```bash
+# Check if server is running
+tmux info
+
+# Show server PID
+tmux display-message -p '#{pid}'
+
+# List all sessions (requires server)
+tmux list-sessions 2>/dev/null || echo "Server not running"
+```
+
+## Lock commands
+
+### lock-server
+
+Lock all clients.
+
+**Syntax:**
+```bash
+lock-server
+```
+
+**Alias:** `lock`
+
+**Examples:**
+
+```bash
+# Lock all clients
+tmux lock-server
+
+# Bind to key
+tmux bind-key L lock-server
+```
+
+### lock-session
+
+Lock all clients attached to a session.
+
+**Syntax:**
+```bash
+lock-session [-t target-session]
+```
+
+**Alias:** `locks`
+
+<ParamField path="-t" type="string">
+  Target session to lock
+</ParamField>
+
+**Examples:**
+
+```bash
+# Lock current session
+tmux lock-session
+
+# Lock specific session
+tmux lock-session -t work
+```
+
+### lock-client
+
+Lock a specific client.
+
+**Syntax:**
+```bash
+lock-client [-t target-client]
+```
+
+**Alias:** `lockc`
+
+**Examples:**
+
+```bash
+# Lock current client
+tmux lock-client
+
+# Lock specific client
+tmux lock-client -t /dev/pts/1
+```
+
+### Lock configuration
+
+```bash
+# Set lock command
+tmux set-option -g lock-command "cmatrix -s"
+tmux set-option -g lock-command "vlock"
+
+# Auto-lock after inactivity (seconds)
+tmux set-option -g lock-after-time 1800  # 30 minutes
+
+# Disable auto-lock
+tmux set-option -g lock-after-time 0
+```
+
+## Prompt commands
+
+### command-prompt
+
+Open command prompt for input.
+
+**Syntax:**
+```bash
+command-prompt [-1ikNTW] [-I inputs] [-p prompts] [-t target-client] [template]
+```
+
+<ParamField path="template" type="string">
+  Command template with `%%` placeholders for input
+</ParamField>
+
+<ParamField path="-p" type="string">
+  Prompt text (comma-separated for multiple inputs)
+</ParamField>
+
+<ParamField path="-I" type="string">
+  Default value(s) for input
+</ParamField>
+
+<ParamField path="-i" type="flag">
+  Execute incrementally as typed
+</ParamField>
+
+<ParamField path="-1" type="flag">
+  Only accept one key press
+</ParamField>
+
+**Examples:**
+
+```bash
+# Simple prompt
+tmux command-prompt
+
+# Rename window
+tmux command-prompt -p "New name:" "rename-window '%%'"
+
+# Create session with name
+tmux command-prompt -p "Session name:" "new-session -s '%%'"
+
+# With default value
+tmux command-prompt -I "default-name" -p "Window name:" "new-window -n '%%'"
+
+# Multiple inputs
+tmux command-prompt -p "Session:,Window:" "switch-client -t %1:%2"
+
+# Incremental search
+tmux command-prompt -i -p "Search:" "find-window '%%'"
+
+# Bind to key
+tmux bind-key C command-prompt -p "Command:" "%%"
+```
+
+### confirm-before
+
+Prompt for confirmation before executing command.
+
+**Syntax:**
+```bash
+confirm-before [-p prompt] [-t target-client] command
+```
+
+**Alias:** `confirm`
+
+<ParamField path="command" type="string">
+  Command to execute if confirmed
+</ParamField>
+
+<ParamField path="-p" type="string">
+  Prompt text (default: "Confirm?")
+</ParamField>
+
+**Examples:**
+
+```bash
+# Confirm kill session
+tmux confirm-before "kill-session"
+
+# Custom prompt
+tmux confirm-before -p "Really kill window?" "kill-window"
+
+# Bind to key
+tmux bind-key X confirm-before -p "Kill pane?" "kill-pane"
+tmux bind-key & confirm-before -p "Kill window #W?" "kill-window"
+```
+
+## Information commands
+
+### show-messages
+
+Show server messages and information.
+
+**Syntax:**
+```bash
+show-messages [-JT] [-t target-client]
+```
+
+**Alias:** `showmsgs`
+
+<ParamField path="-J" type="flag">
+  Show debugging information about jobs
+</ParamField>
+
+<ParamField path="-T" type="flag">
+  Show debugging information about terminals
+</ParamField>
+
+<ParamField path="-t" type="string">
+  Target client
+</ParamField>
+
+**Examples:**
+
+```bash
+# Show messages
+tmux show-messages
+
+# Show job information
+tmux show-messages -J
+
+# Show terminal information
+tmux show-messages -T
+```
+
+### list-commands
+
+List available commands.
+
+**Syntax:**
+```bash
+list-commands [-F format] [command]
+```
+
+**Alias:** `lscm`
+
+<ParamField path="command" type="string">
+  Specific command to show (omit for all)
+</ParamField>
+
+<ParamField path="-F" type="string">
+  Format string for output
+</ParamField>
+
+**Examples:**
+
+```bash
+# List all commands
+tmux list-commands
+
+# Show specific command
+tmux list-commands new-window
+
+# Custom format
+tmux list-commands -F '#{command_list_name}: #{command_list_usage}'
+```
+
+## Scripting patterns
+
+### Check if session exists
+
+```bash
+#!/bin/bash
+if tmux has-session -t mysession 2>/dev/null; then
+  tmux attach-session -t mysession
+else
+  tmux new-session -s mysession
+fi
+```
+
+### Create session with layout
+
+```bash
+#!/bin/bash
+SESSION="dev"
+
+if ! tmux has-session -t $SESSION 2>/dev/null; then
+  tmux new-session -d -s $SESSION -n editor
+  tmux send-keys -t $SESSION:editor "vim" C-m
+  
+  tmux new-window -t $SESSION:2 -n server
+  tmux send-keys -t $SESSION:server "npm start" C-m
+  
+  tmux new-window -t $SESSION:3 -n shell
+fi
+
+tmux attach-session -t $SESSION
+```
+
+### Conditional configuration
+
+```bash
+# ~/.tmux.conf
+
+# Load local config if exists
+if-shell '[ -f ~/.tmux.local ]' 'source-file ~/.tmux.local'
+
+# Platform-specific configuration
+if-shell 'uname | grep -q Darwin' 'source-file ~/.tmux-macos.conf'
+if-shell 'uname | grep -q Linux' 'source-file ~/.tmux-linux.conf'
+
+# Version-specific features
+if-shell '[ $(tmux -V | cut -d" " -f2 | tr -d "[:alpha:]") -ge 3.2 ]' {
+  set-option -s extended-keys on
+}
+```
+
+### Automated workspace setup
+
+```bash
+#!/bin/bash
+setup_workspace() {
+  local name=$1
+  local dir=$2
+  
+  tmux new-session -d -s "$name" -c "$dir"
+  tmux rename-window -t "$name":1 "editor"
+  tmux send-keys -t "$name":1 "vim" C-m
+  
+  tmux new-window -t "$name":2 -n "terminal" -c "$dir"
+  tmux split-window -t "$name":2 -h -c "$dir"
+  
+  tmux select-window -t "$name":1
+}
+
+setup_workspace "project" "~/code/myproject"
+tmux attach-session -t "project"
+```
+
+### Monitor and alert
+
+```bash
+#!/bin/bash
+# Monitor command and alert when done
+run_and_alert() {
+  local cmd="$1"
+  tmux run-shell -b "$cmd && notify-send 'Command finished' '$cmd'"
+}
+
+run_and_alert "make all"
+```
+
+### Dynamic status line
+
+```bash
+# Update status based on conditions
+update_status() {
+  if tmux if-shell -F '#{session_attached}' true false; then
+    tmux set-option -g status-style bg=green
+  else
+    tmux set-option -g status-style bg=red
+  fi
+}
+
+tmux set-hook -g client-attached 'run-shell ~/update_status.sh'
+```
+
+## Environment and hooks
+
+### set-environment
+
+Set or unset environment variable.
+
+**Syntax:**
+```bash
+set-environment [-gru] [-t target-session] name [value]
+```
+
+**Alias:** `setenv`
+
+<ParamField path="-g" type="flag">
+  Set global environment variable
+</ParamField>
+
+<ParamField path="-r" type="flag">
+  Remove variable
+</ParamField>
+
+<ParamField path="-u" type="flag">
+  Mark for removal from environment
+</ParamField>
+
+**Examples:**
+
+```bash
+# Set variable
+tmux set-environment MYVAR "value"
+
+# Set global
+tmux set-environment -g DISPLAY :0
+
+# Remove variable
+tmux set-environment -r MYVAR
+```
+
+### show-environment
+
+Show environment variables.
+
+**Syntax:**
+```bash
+show-environment [-gs] [-t target-session] [name]
+```
+
+**Alias:** `showenv`
+
+**Examples:**
+
+```bash
+# Show all variables
+tmux show-environment
+
+# Show specific variable
+tmux show-environment DISPLAY
+
+# Show global environment
+tmux show-environment -g
+```
+
+<Tip>
+Use `if-shell` combined with `run-shell` and `display-message` for powerful scripting capabilities within tmux.
+</Tip>
