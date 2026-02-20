@@ -234,6 +234,117 @@ tmux display-message -p "Running: #{pane_current_command}"
 tmux display-message -p "#{pane_current_path}"
 ```
 
+### choose-tree
+
+Display an interactive tree of sessions, windows, and panes for selection.
+
+**Syntax:**
+```bash
+choose-tree [-GNrswZ] [-F format] [-f filter] [-K key-format] [-O sort-order] [-t target-pane] [template]
+```
+
+<ParamField path="-s" type="flag">
+  Show only sessions
+</ParamField>
+
+<ParamField path="-w" type="flag">
+  Show only windows
+</ParamField>
+
+<ParamField path="-G" type="flag">
+  Include all sessions in any session group
+</ParamField>
+
+<ParamField path="-Z" type="flag">
+  Zoom the pane
+</ParamField>
+
+<ParamField path="-f" type="string">
+  Filter entries using format. Only entries for which the filter is true are shown.
+</ParamField>
+
+<ParamField path="-F" type="string">
+  Format for each item
+</ParamField>
+
+<ParamField path="-O" type="string">
+  Sort order: one of 'index', 'name', 'time', or 'activity'
+</ParamField>
+
+**Examples:**
+
+```bash
+# Choose from sessions
+tmux choose-tree -s
+
+# Choose from windows
+tmux choose-tree -w
+
+# Choose with custom format
+tmux choose-tree -F "#{session_name}: #{window_index}.#{window_name}"
+
+# Bind to key
+tmux bind-key s choose-tree -s
+tmux bind-key w choose-tree -w
+```
+
+<Note>
+By default, `choose-tree` shows a combined tree of all sessions, windows, and panes. Use `-s` or `-w` flags to limit the view.
+</Note>
+
+### display-menu
+
+Display a menu for the user to select an option.
+
+**Syntax:**
+```bash
+display-menu [-O] [-c target-client] [-t target-pane] [-T title] [-x position] [-y position] name key command ...
+```
+
+<ParamField path="-T" type="string">
+  Menu title
+</ParamField>
+
+<ParamField path="-x" type="number">
+  Horizontal position (mouse position if not specified)
+</ParamField>
+
+<ParamField path="-y" type="number">
+  Vertical position (mouse position if not specified)
+</ParamField>
+
+<ParamField path="-O" type="flag">
+  Don't automatically close menu after selection
+</ParamField>
+
+**Examples:**
+
+```bash
+# Simple menu
+tmux display-menu -T "Session Options" \
+  "Rename" r "command-prompt -I \"#S\" \"rename-session -- '%%'\"" \
+  "Kill" k "kill-session" \
+  "" \
+  "Cancel" q ""
+
+# Window management menu
+tmux display-menu -T "Window" \
+  "New" n "new-window" \
+  "Rename" r "command-prompt -I \"#W\" \"rename-window -- '%%'\"" \
+  "Kill" k "kill-window"
+
+# Bind menu to mouse right-click
+tmux bind-key -n MouseDown3Pane display-menu -T "Pane Menu" \
+  "Split Horizontal" h "split-window -h" \
+  "Split Vertical" v "split-window -v" \
+  "" \
+  "Kill Pane" k "kill-pane"
+```
+
+<Tip>
+Empty menu items (empty name and command) create separators in the menu.
+</Tip>
+
 ### clock-mode
 
 Display a large clock in a pane.
@@ -643,6 +754,59 @@ tmux list-commands new-window
 # Custom format
 tmux list-commands -F '#{command_list_name}: #{command_list_usage}'
 ```
+
+### wait-for
+
+Wait for a channel to be woken or locked, used for synchronization between clients.
+
+**Syntax:**
+```bash
+wait-for [-L | -S | -U] channel
+```
+
+**Alias:** `wait`
+
+<ParamField path="channel" type="string" required>
+  Channel name to wait on, signal, lock, or unlock
+</ParamField>
+
+<ParamField path="-L" type="flag">
+  Lock the channel. Other clients trying to lock the same channel will wait until it's unlocked.
+</ParamField>
+
+<ParamField path="-S" type="flag">
+  Signal the channel, waking all clients waiting on it
+</ParamField>
+
+<ParamField path="-U" type="flag">
+  Unlock the channel
+</ParamField>
+
+**Examples:**
+
+```bash
+# Simple synchronization - client waits until signaled
+tmux wait-for mysignal  # In one client
+tmux wait-for -S mysignal  # In another client to wake the first
+
+# Lock-based synchronization
+tmux wait-for -L mylock  # Lock
+# ... do exclusive work ...
+tmux wait-for -U mylock  # Unlock
+
+# Synchronize pane creation
+tmux split-window "sleep 5; tmux wait-for -S pane-ready"
+tmux wait-for pane-ready  # Waits until the command completes
+
+# Script synchronization
+tmux run-shell "long-running-command && tmux wait-for -S job-done" &
+tmux wait-for job-done
+tmux display-message "Background job completed!"
+```
+
+<Note>
+`wait-for` is useful for coordinating actions between multiple tmux clients or waiting for background jobs to complete before proceeding.
+</Note>
 
 ## Scripting patterns
 
